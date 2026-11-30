@@ -4,10 +4,14 @@ import { BemaxHud } from "../components/bemax/BemaxHud";
 export default function BemaxConsole() {
   const navigate = useNavigate();
   return (
-    <section className="page-shell bemax-console">
+    <section className="page-shell bemax-console bemax-console--primary">
       <div className="page-heading">
-        <div><div className="eyebrow">PORTAL-OS1 · COMMAND SURFACE</div><h1>BEEMAX Console<span className="title-dot">.</span></h1><p>Prompt-driven access to Portal workspaces and BEEMAX reasoning.</p></div>
-        <button type="button" onClick={() => navigate("/hud")}>Open Spatial HUD</button>
+        <div>
+          <div className="eyebrow">BEEMAX · PRIMARY HUD</div>
+          <h1>BEEMAX<span className="title-dot">.</span></h1>
+          <p>Command, discover, reason, and navigate the Portal through one interface.</p>
+        </div>
+        <button type="button" onClick={() => navigate("/portal/spatial-hud")}>Open Spatial View</button>
       </div>
       <BemaxHud />
     </section>

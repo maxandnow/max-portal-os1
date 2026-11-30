@@ -29,7 +29,7 @@ import ExecutionWorkers from "./pages/ExecutionWorkers";
 import MarketplaceOperations from "./pages/MarketplaceOperations";
 import GovernorHome from "./pages/GovernorHome";
 import BemaxConsole from "./pages/BemaxConsole";
-import { BemaxSpatialHUD } from "./pages/BemaxSpatialHUD";
+import { SpatialHUDPage } from "./pages/SpatialHUDPage";
 import MaxSim from "./pages/MaxSim";
 import "./style.css";
 import "./hud.css";
@@ -49,7 +49,8 @@ function AuthenticatedPortal() {
 createRoot(document.getElementById("root")!).render(
   <StrictMode><BrowserRouter><Routes>
     <Route element={<AuthenticatedPortal />}>
-      <Route path="hud" element={<BemaxSpatialHUD />} />
+      <Route path="hud" element={<BemaxConsole />} />
+      <Route path="portal/spatial-hud" element={<SpatialHUDPage />} />
       <Route element={<MainLayout />}>
         <Route index element={<RoleHome />} />
         <Route path="portal/dashboard" element={<PortalDashboard />} />
