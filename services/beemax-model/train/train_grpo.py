@@ -1,6 +1,6 @@
 """Run offline GRPO: score estimates against approved historical outcomes."""
 from beemax_data.rewards import outcome_reward
-from beemax_train.common import finish, load, outcome_prompt, setup, training_options
+from beemax_train.common import finish, load, prepare_grpo_prompt, setup, training_options
 
 
 def main():
@@ -22,10 +22,7 @@ def main():
     options["max_prompt_length"] = limit
 
     def format_case(row):
-        prompt = outcome_prompt(row)
-        if len(tokenizer.apply_chat_template(prompt, tokenize=True, add_generation_prompt=True)) > limit:
-            raise ValueError("outcome prompt exceeds the configured context")
-        return {"prompt": prompt}
+        return {"prompt": prepare_grpo_prompt(row, tokenizer, config, limit)}
 
     trainer = GRPOTrainer(
         model=model, args=GRPOConfig(**options), train_dataset=training.map(format_case),

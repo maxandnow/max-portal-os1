@@ -7,7 +7,11 @@
     "docs",
     "README.md",
     "CHANGELOG.md",
-    "storage/schema.sql"
+    "storage/schema.sql",
+    "db/schema.sql",
+    "db/record_feedback.sql",
+    "workers/outbox_relay.py",
+    "workers/requirements.txt"
   ],
   "exports": {
     ".": {

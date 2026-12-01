@@ -32,7 +32,14 @@ await kernel.shutdown();
 <!-- coderabbit-ai-generated-section:v1:088af8984d38015241e0c03adfe56d58789b869b061ea4ababe4c5e2300b724e -->
 
 - [Deterministic simulations](docs/Simulation.md)
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ccc028e0806408477f31aa8db0a6bee915330acc4f6ef7dd2babd3509576a640 -->
+
 - [Module discovery, sports events, provenance and recovery](docs/RuntimeSlice.md)
+- [PostgreSQL feedback schema and transaction](docs/PostgresFeedback.md)
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

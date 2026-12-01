@@ -17,10 +17,12 @@ test = ["pytest>=8,<10"]
 
 [project.scripts]
 beemax-build-datasets = "beemax_data.build_datasets:main"
+beemax-bootstrap-synthetic = "beemax_data.bootstrap_synthetic:main"
 beemax-cpt = "beemax_train.train_cpt:main"
 beemax-sft = "beemax_train.train_sft:main"
 beemax-grpo = "beemax_train.train_grpo:main"
 beemax-icv-bench = "beemax_eval.icv_bench:main"
+beemax-release-gate = "beemax_eval.release_gate:main"
 beemax-serve = "beemax_serve.server:main"
 
 [tool.setuptools]

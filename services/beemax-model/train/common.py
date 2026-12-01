@@ -48,6 +48,10 @@ def setup(stage):
         parser.error("invalid context_tokens")
     if not isinstance(model.get("special_tokens"), list):
         parser.error("special_tokens must be a list")
+    try:
+        chat_template_options(model)
+    except ValueError as exc:
+        parser.error(str(exc))
     os.environ.update(HF_HUB_OFFLINE="1", HF_DATASETS_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
     from datasets import Dataset
 
@@ -125,17 +129,42 @@ def outcome_prompt(row):
     return [{"role": "system", "content": SYSTEM_INSTRUCTION}, *messages]
 
 
-def encode_sft(row, tokenizer, max_tokens):
+def chat_template_options(model_config):
+    options = model_config.get("chat_template_options", {})
+    if (not isinstance(options, dict) or set(options) - {"enable_thinking"}
+            or ("enable_thinking" in options and type(options["enable_thinking"]) is not bool)):
+        raise ValueError("chat_template_options supports only boolean enable_thinking")
+    return options
+
+
+def prepare_grpo_prompt(row, tokenizer, model_config, limit):
+    messages = outcome_prompt(row)
+    options = chat_template_options(model_config)
+    if options:
+        # TRL 0.24 cannot pass template options for conversational prompts.
+        # Rendering here keeps generation consistent with the SFT prefix.
+        prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, **options)
+        tokens = tokenizer(prompt, add_special_tokens=False)["input_ids"]
+    else:
+        prompt = messages
+        tokens = tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=True)
+    if len(tokens) > limit:
+        raise ValueError("outcome prompt exceeds the configured context")
+    return prompt
+
+
+def encode_sft(row, tokenizer, max_tokens, template_options=None):
     messages = outcome_prompt(row)
     target = BemaxActionOutput.model_validate_json(row["response_json"])
     if (target.cited_lineage != LineageRef.model_validate_json(row["lineage_json"])
             or target.emitted_event.subject != SubjectRef.model_validate_json(row["subject_json"])
             or target.emitted_event.correlation_id != row["correlation_id"]):
         raise ValueError("SFT target must match the approved subject, correlation and lineage")
-    prompt = tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=True)
+    options = template_options or {}
+    prompt = tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=True, **options)
     full = tokenizer.apply_chat_template(
         [*messages, {"role": "assistant", "content": row["response_json"]}],
-        tokenize=True, add_generation_prompt=False,
+        tokenize=True, add_generation_prompt=False, **options,
     )
     if full[:len(prompt)] != prompt or not len(prompt) < len(full) <= max_tokens:
         raise ValueError("SFT example exceeds context or template does not preserve the prompt prefix")

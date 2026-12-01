@@ -1,7 +1,7 @@
 """Train only on assistant targets in approved lineage-grounded examples."""
 from functools import partial
 
-from beemax_train.common import encode_sft, finish, load, setup, training_options
+from beemax_train.common import chat_template_options, encode_sft, finish, load, setup, training_options
 
 
 def main():
@@ -21,7 +21,8 @@ def main():
         model = get_peft_model(prepare_model_for_kbit_training(model),
                                LoraConfig(r=16, lora_alpha=32, target_modules="all-linear", task_type="CAUSAL_LM"))
 
-    encode = partial(encode_sft, tokenizer=tokenizer, max_tokens=config["context_tokens"])
+    encode = partial(encode_sft, tokenizer=tokenizer, max_tokens=config["context_tokens"],
+                     template_options=chat_template_options(config))
     trainer = SFTTrainer(
         model=model, args=SFTConfig(**options, max_length=config["context_tokens"],
                                     dataset_kwargs={"skip_prepare_dataset": True}),

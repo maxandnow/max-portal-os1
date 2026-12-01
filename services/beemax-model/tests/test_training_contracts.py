@@ -3,7 +3,7 @@ import json
 import pytest
 
 from beemax_data.rewards import outcome_reward
-from beemax_train.common import SYSTEM_INSTRUCTION, encode_sft, outcome_prompt
+from beemax_train.common import SYSTEM_INSTRUCTION, chat_template_options, encode_sft, outcome_prompt, prepare_grpo_prompt
 from test_pipeline import SUBJECT, action
 
 
@@ -11,11 +11,17 @@ class TemplateTokenizer:
     def __init__(self):
         self.calls = []
 
-    def apply_chat_template(self, messages, *, tokenize, add_generation_prompt):
+    def apply_chat_template(self, messages, *, tokenize, add_generation_prompt, **kwargs):
         self.calls.append(messages)
+        self.last_options = kwargs
         # Simulate a template with a shared assistant generation prefix.
         prompt = [1, 2, 3]
+        if not tokenize:
+            return "rendered prompt"
         return prompt if add_generation_prompt else [*prompt, 4, 5]
+
+    def __call__(self, prompt, *, add_special_tokens):
+        return {"input_ids": [1, 2, 3]}
 
 
 def training_row():
@@ -65,3 +71,18 @@ def test_grpo_scores_each_completion_against_its_verified_case():
     kwargs["delta"] = [0.0]
     with pytest.raises(ValueError):
         outcome_reward([candidate, candidate], **kwargs)
+
+
+def test_qwen3_uses_matching_non_thinking_sft_and_grpo_prompts():
+    config = {"chat_template_options": {"enable_thinking": False}}
+    tokenizer = TemplateTokenizer()
+    row = training_row()
+    encoded = encode_sft(row, tokenizer, 5, template_options=chat_template_options(config))
+    assert tokenizer.last_options == {"enable_thinking": False}
+    assert encoded["labels"] == [-100, -100, -100, 4, 5]
+    assert prepare_grpo_prompt(row, tokenizer, config, 3) == "rendered prompt"
+    assert tokenizer.last_options == {"enable_thinking": False}
+    with pytest.raises(ValueError, match="exceeds"):
+        prepare_grpo_prompt(row, tokenizer, config, 2)
+    with pytest.raises(ValueError, match="boolean"):
+        chat_template_options({"chat_template_options": {"enable_thinking": "false"}})
