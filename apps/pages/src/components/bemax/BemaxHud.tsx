@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { chatBemax, createConversation, getConversationMessages, searchMemory, type BemaxMemory, type WebSource } from "../../api/bemax";
+import { api } from "../../api/client";
+import { marketplaceCommand } from "../../bemax/routing/marketplace-commands";
+import { BemaxMarketplacePanel, type CatalogResponse } from "./BemaxMarketplacePanel";
 import { parseIntent } from "../../bemax/routing/intent-parser";
 import { routePortalIntent } from "../../bemax/routing/portal-router";
 import { SportsGameForm } from "./SportsGameForm";
@@ -53,6 +56,31 @@ export function BemaxHud() {
 
   const handlePrompt = useCallback(async (prompt: string) => {
     setError(""); setResponse(""); setConfidence(undefined); setWebSources(undefined); setLastPrompt(prompt);
+    const selection = marketplaceCommand(prompt);
+    if (selection) {
+      if (selection.open) {
+        window.location.assign(import.meta.env.VITE_MARKETPLACE_URL || "https://market-place.maxjurrreau1350.workers.dev/");
+        return;
+      }
+      setLoading(true);
+      setMessages((previous) => [...previous, { role: "user", content: prompt }]);
+      try {
+        const endpoint = selection.featured ? "featured" : "products";
+        const params = new URLSearchParams();
+        if (selection.category) params.set("category", selection.category);
+        if (selection.difficulty) params.set("difficulty", selection.difficulty);
+        if (selection.query) params.set("q", selection.query);
+        const catalog = await api<CatalogResponse>(`/api/marketplace/${endpoint}?${params}`);
+        const text = catalog.products.length
+          ? `${selection.label}: ${catalog.products.map((item) => `${item.title} (${item.category})`).join(", ")}.`
+          : `No ${selection.label.toLowerCase()} available.`;
+        setResponse(text);
+        setMessages((previous) => [...previous, { role: "assistant", content: text }]);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Marketplace unavailable.");
+      } finally { setLoading(false); }
+      return;
+    }
     const intent = parseIntent(prompt);
     if (intent.type === "tool" && intent.target === "max-sports") {
       if (role === "Governor") setSportsForm(true);
@@ -105,7 +133,7 @@ export function BemaxHud() {
         {messages.map((message, index) => <article className={`bemax-hud__message is-${message.role}`} key={`${index}-${message.role}`}><span>{message.role === "user" ? "YOU" : "BEEMAX"}</span><p>{message.content}</p></article>)}
       </div>
       <BemaxResponsePanel response={response} confidence={confidence} evidence={memories} webSources={webSources} loading={loading} error={error} onRetry={retryLast} />
-      <div className="bemax-hud__support-panels"><BemaxMemoryPanel memories={memories} loading={memoryLoading} error={memoryError} /><BemaxToolPanel onStatus={setActiveTools} /></div>
+      <div className="bemax-hud__support-panels"><BemaxMemoryPanel memories={memories} loading={memoryLoading} error={memoryError} /><BemaxToolPanel onStatus={setActiveTools} /><BemaxMarketplacePanel /></div>
       <p className="bemax-hud__tool-status" aria-live="polite">Tool activity: {activeTools}</p>
       <footer className="bemax-hud__footer">Navigation opens Portal pages. MAX-SIM loads a recorded scenario and does not start a new simulation.</footer>
     </section>

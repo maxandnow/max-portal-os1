@@ -1,3 +1,4 @@
+import { catalogApi } from "./marketplace/catalog-api.js";
 import { captureIntelligence } from "./universe-api.js";
 import { reconcileCompensation } from "./execution.js";
 import { protectPortal, auditAccess } from "./access.js";
@@ -77,6 +78,11 @@ export default {
         return access;
       }
 
+      if (path.startsWith("/api/marketplace/")) {
+        const response = (await catalogApi(request, env))!;
+        headers.forEach((value, key) => response.headers.set(key, value));
+        return response;
+      }
       if (isGatewayPath(path)) {
         const response = await gatewayApi(request, env);
         headers.forEach((value, key) => response.headers.set(key, value));

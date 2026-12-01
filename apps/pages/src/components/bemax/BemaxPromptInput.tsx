@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { marketplaceCommand } from "../../bemax/routing/marketplace-commands";
 import { spokenNavigation } from "../../voice/commands";
 import { useVoiceRecognition } from "../../voice/useVoiceRecognition";
 
@@ -6,7 +7,7 @@ interface Props { onSubmit(prompt: string): void; loading: boolean; }
 export function BemaxPromptInput({ onSubmit, loading }: Props) {
   const [prompt, setPrompt] = useState("");
   const voice = useVoiceRecognition((text) => {
-    if (!loading && !prompt.trim() && spokenNavigation(text)) {
+    if (!loading && !prompt.trim() && (spokenNavigation(text) || marketplaceCommand(text))) {
       onSubmit(text);
       return;
     }

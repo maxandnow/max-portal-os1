@@ -11,6 +11,7 @@ export interface Env {
   DOWNLOADS?: Fetcher;
   DOWNLOADS_SECRET?: string;
   MARKETPLACE_ORIGIN?: string;
+  MARKETPLACE_DEMO_MODE?: string;
   STAFF_CREDENTIALS?: string;
   AUTOMATION_CREDENTIALS?: string;
   DEPARTMENT_CAPACITY?: string;
