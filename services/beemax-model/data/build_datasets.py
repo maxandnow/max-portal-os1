@@ -72,7 +72,7 @@ def build(events_path: Path, approvals_path: Path, output: Path):
             raise ValueError("approved event is duplicated or its digest differs")
         check_text(raw.decode())
         event = MaxCoreEventEnvelope.model_validate_json(raw)
-        if (event.producer.lower() in {"max-private", "max_private", "bemax.model"}
+        if (event.producer.lower() in {"max-private", "max_private", "bemax.model", "workers-ai-temp"}
                 or event.subject.domain.lower() in {"max-private", "max_private"}
                 or event.event_type not in (*CHAIN_TYPES, CORPUS_TYPE)):
             raise ValueError("event source or training purpose not allowed")

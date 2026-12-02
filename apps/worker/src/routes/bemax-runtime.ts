@@ -9,6 +9,7 @@ import { MemoryRetrievalService } from "../bemax/retrieval/service.js";
 import { ContextReasoner } from "../bemax/reasoning/context-reasoner.js";
 import { BemaxRuntime } from "../bemax/runtime/engine.js";
 import type { LLMProvider } from "../bemax/providers/provider.js";
+import { WorkersAiChatProvider } from "../bemax/providers/workers-ai-chat.js";
 import { providerConfig, routeProvider } from "../providers.js";
 import { searchWeb } from "../bemax/web/search.js";
 
@@ -46,36 +47,45 @@ export async function handleBemaxChat(request: Request, env: Env): Promise<Respo
     return json({ error: "conversationId and message are required" }, 400);
   }
 
+  const temporary = env.BEEMAX_REASONING_PROVIDER === "workers-ai";
   const configs = providerConfig(env);
   const configured = configs.find((provider) => provider.type === "beemax") ??
     configs.find((provider) => provider.enabled && provider.credentialConfigured && provider.models.length &&
       (provider.capabilities.includes("reasoning") || provider.capabilities.includes("chat")));
-  if (!configured || !configured.enabled || !configured.credentialConfigured ||
+  if (!temporary && (!configured || !configured.enabled || !configured.credentialConfigured ||
     !(configured.capabilities.includes("reasoning") || configured.capabilities.includes("chat")) ||
-    (configured.type === "beemax" ? !env.BEEMAX_MODEL : !env.INTELLIGENCE_GATEWAY))
+    (configured.type === "beemax" ? !env.BEEMAX_MODEL : !env.INTELLIGENCE_GATEWAY)))
     return json({ error: "No reasoning provider is configured" }, 503);
 
   try {
     const conversationRepository = new ConversationRepository(env.DB);
     const conversation = await conversationRepository.get(body.conversationId, identity.id);
     if (!conversation) return json({ error: "Conversation not found" }, 404);
+    const cloud = temporary ? new WorkersAiChatProvider(env) : undefined;
     const webSources = body.webSearch === true ? await searchWeb(env, body.message) : [];
 
     const graph = new MemoryGraph(env.DB);
     const memoryRepository = new D1MemoryRepository(env.DB);
     const retrieval = new MemoryRetrievalService(memoryRepository);
-    const memories = await retrieval.retrieve(body.message, identity.id, 100);
-    const provider = new PortalRoutedLLMProvider(env, configured.models[0]!,
-      configured.capabilities.includes("reasoning") ? "reasoning" : "chat", configured.type === "beemax" ? configured.id : undefined);
+    const memories = cloud ? [] : await retrieval.retrieve(body.message, identity.id, 100);
+    const provider = cloud ?? new PortalRoutedLLMProvider(env, configured!.models[0]!,
+      configured!.capabilities.includes("reasoning") ? "reasoning" : "chat", configured!.type === "beemax" ? configured!.id : undefined);
     const reasoner = new ContextReasoner(provider);
     const runtime = new BemaxRuntime(reasoner, new MemoryConsolidator(identity.id));
 
     await conversationRepository.append({ conversationId: conversation.id, ownerId: identity.id, role: "user", content: body.message });
     const result = await runtime.process({ conversationId: conversation.id, message: body.message }, memories, webSources);
 
+    if (cloud) {
+      await conversationRepository.append({ conversationId: conversation.id, ownerId: identity.id, role: "assistant",
+        content: result.response, metadata: { provider: cloud.name, model: cloud.model, callId: cloud.callId,
+          trainingEligible: false, ...(webSources.length ? { webSources } : {}) } });
+      return json({ ...result, memoriesCreated: [], provider: cloud.name, model: cloud.model });
+    }
+
     // Persist only the memories derived by this turn and then link them within this owner's graph.
     const history = await conversationRepository.messages(conversation.id, identity.id, 2);
-    const exchange = history.filter((message) => message.role !== "system").map((message) => ({
+    const exchange = history.filter((message) => message.role !== "system" && message.metadata?.trainingEligible !== false).map((message) => ({
       id: message.id, conversationId: message.conversationId, role: message.role as "user" | "assistant",
       content: message.content, timestamp: message.createdAt,
     }));

@@ -93,3 +93,63 @@ describe("owned model and opt-in web search", () => {
     await expect(searchWeb({} as Env, "hello")).rejects.toThrow("not configured");
   });
 });
+
+describe("temporary Workers AI chat accounting", () => {
+  const extra = {
+    BEEMAX_REASONING_PROVIDER: "workers-ai",
+    CLOUDFLARE_ACCOUNT_ID: "a".repeat(32),
+    CLOUDFLARE_API_TOKEN: "synthetic-token",
+    BEEMAX_WORKERS_AI_BUDGET_USD: "0.028",
+  };
+
+  it("reserves budget across concurrent turns, hides estimates, and retains failed or unknown usage", async () => {
+    const { id } = await (await call("/api/bemax/conversations", {}, extra)).json() as { id: string };
+    let release!: () => void;
+    let entered!: () => void;
+    const started = new Promise<void>((resolve) => { entered = resolve; });
+    const wait = new Promise<void>((resolve) => { release = resolve; });
+    const upstream = vi.fn(async () => {
+      entered();
+      await wait;
+      return Response.json({ id: "reply-1", choices: [{ message: { content: "Synthetic answer" } }],
+        usage: { prompt_tokens: 420, completion_tokens: 185, total_tokens: 605 } });
+    });
+    vi.stubGlobal("fetch", upstream);
+    try {
+      const run = () => call("/api/bemax/chat", { conversationId: id, message: "Synthetic question" }, extra);
+      const first = run();
+      await Promise.race([started, first.then((res) => { throw new Error(`Provider not reached: ${res.status}`); })]);
+      expect((await run()).status).toBe(503);
+      release();
+      const response = await first;
+      expect(response.status).toBe(200);
+      const reply = await response.json();
+      expect(reply).toMatchObject({ response: "Synthetic answer", provider: "workers-ai-temp", memoriesCreated: [] });
+      expect(JSON.stringify(reply)).not.toMatch(/accounting|estimated|cost|reconciled/i);
+      expect(upstream).toHaveBeenCalledOnce();
+      const { results: ledger } = await bindings.DB.prepare("SELECT * FROM bemax_workers_ai_calls").all();
+      expect(ledger).toHaveLength(1);
+      expect(ledger[0]).toMatchObject({ provider: "workers-ai-temp", training_eligible: 0, provider_call_id: "reply-1",
+        status: "estimated", prompt_tokens: 420, completion_tokens: 185, total_tokens: 605,
+        estimated_cost_nano_usd: 139500, reconciled_cost_nano_usd: null, reconciled_at: null });
+      expect(JSON.stringify(ledger)).not.toContain("Synthetic question");
+
+      upstream.mockResolvedValueOnce(Response.json({ choices: [{ message: { content: "No usage supplied" } }] }));
+      expect((await run()).status).toBe(200);
+      expect(await bindings.DB.prepare("SELECT status, estimated_cost_nano_usd FROM bemax_workers_ai_calls WHERE status = 'usage_unavailable'").first())
+        .toEqual({ status: "usage_unavailable", estimated_cost_nano_usd: null });
+      expect((await run()).status).toBe(503);
+
+      upstream.mockResolvedValueOnce(new Response("private upstream detail", { status: 503 }));
+      const failed = await call("/api/bemax/chat", { conversationId: id, message: "Failure case" },
+        { ...extra, BEEMAX_WORKERS_AI_BUDGET_USD: "0.055" });
+      expect(failed.status).toBe(503);
+      expect(await failed.text()).not.toContain("private upstream detail");
+      expect(await bindings.DB.prepare("SELECT reserved_nano_usd FROM bemax_workers_ai_calls WHERE status = 'failed'").first())
+        .toEqual({ reserved_nano_usd: 26214400 });
+    } finally {
+      release();
+      vi.unstubAllGlobals();
+    }
+  });
+});

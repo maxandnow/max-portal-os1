@@ -48,9 +48,25 @@ class PortalHealth(Contract):
     operationId: Identifier
 
 
+class JsonObjectFormat(Contract):
+    type: Literal["json_object"]
+
+
 class ChatInput(CompletionInput):
     model: Identifier
     stream: Literal[False] = False
+    temperature: float = Field(default=0, ge=0, le=2)
+    response_format: JsonObjectFormat | None = None
+    top_k: int | None = Field(default=None, ge=-1, le=50000)
+    min_p: float | None = Field(default=None, ge=0, le=1)
+    repetition_penalty: float | None = Field(default=None, gt=0, le=2)
+    priority: int | None = Field(default=None, ge=-2147483648, le=2147483647)
+
+    @model_validator(mode="after")
+    def check_response_format(self):
+        if self.response_format and self.response_schema:
+            raise ValueError("choose either JSON object mode or the event schema")
+        return self
 
 
 class BemaxInferenceInput(Contract):
@@ -140,6 +156,9 @@ def create_app(settings: Settings, *, transport=None):
             raise HTTPException(404, "Model unavailable")
         request = {"model": model, "messages": [m.model_dump() for m in data.messages],
                    "max_tokens": data.max_tokens, "stream": False, "temperature": temperature}
+        if isinstance(data, ChatInput):
+            request.update(data.model_dump(include={"response_format", "top_k", "min_p", "repetition_penalty", "priority"},
+                                           exclude_none=True))
         if data.response_schema:
             if structured:
                 request["structured_outputs"] = {"json": BemaxActionOutput.model_json_schema()}
@@ -157,6 +176,8 @@ def create_app(settings: Settings, *, transport=None):
             text = choice["message"]["content"]
             if not isinstance(text, str) or not text.strip() or len(text.encode()) > 48000:
                 raise ValueError("invalid output text")
+            if isinstance(data, ChatInput) and data.response_format and not isinstance(json.loads(text), dict):
+                raise ValueError("JSON object response required")
             usage = Usage.model_validate({k: result["usage"][k] for k in Usage.model_fields})
             if data.response_schema:
                 candidate = BemaxActionOutput.model_validate_json(text)
@@ -246,7 +267,7 @@ def create_app(settings: Settings, *, transport=None):
     async def chat(request: Request):
         data = await parse(request, ChatInput)
         operation = f"chatcmpl-{uuid.uuid4()}"
-        text, usage, telemetry = await complete(operation, data.model, data)
+        text, usage, telemetry = await complete(operation, data.model, data, temperature=data.temperature)
         return {"id": operation, "object": "chat.completion", "created": telemetry.timestamp // 1000,
                 "model": settings.model, "choices": [{"index": 0, "finish_reason": "stop",
                 "message": {"role": "assistant", "content": text}}],

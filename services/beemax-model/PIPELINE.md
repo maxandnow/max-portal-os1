@@ -156,7 +156,13 @@ Use a vLLM release that supports [structured outputs](https://docs.vllm.ai/en/la
 
 <!-- coderabbit-ai-generated-section:v1:de6d9cb689fb56f65a25e25a81921d7a3798583ef12163dae9713e7a61d0f44b -->
 
-The private adapter exposes the existing Portal `POST /health` and `POST /infer` contracts, a non-streaming `POST /v1/chat/completions` subset, and `POST /v1/bemax/infer`. Put it behind the existing HTTPS model gateway. All routes require the bearer token. Context assembly and authorization stay in the Portal. Trusted callers can request `response_schema: "max_core.event_envelope.v1"` with `subject` and `lineage` supplied separately; the adapter requests constrained decoding and rejects proposals with mismatched subject, correlation or lineage. The model output does not authorize or dispatch events. On success, the adapter writes a metadata-only `bemax.inference.completed` event to its SQLite outbox, without prompt or completion text. Portal inference also persists validated events in its provider observations. The SQLite outbox is for local retention and export; it does not publish to an event bus automatically.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:60191761f137b06613427bb16e2885f0cc3b9f87f85c94712ebf2da581a4457b -->
+
+The private adapter exposes the existing Portal `POST /health` and `POST /infer` contracts, a non-streaming `POST /v1/chat/completions` subset, and `POST /v1/bemax/infer`. The chat endpoint accepts `temperature`, JSON-object `response_format`, `top_k`, `min_p`, `repetition_penalty`, and `priority`; other fields remain rejected. JSON-object mode validates the response separately from the MAX-CORE event schema. Nonzero priority requires priority scheduling in vLLM. These options have not been verified on a GPU. The shared TypeScript transport is not connected to Portal routing: budget reservations, billing reconciliation, operation fencing, persistent temporary provenance, and training exclusion still require integration.
+
+<!-- /coderabbit-ai-generated:v1 --> Put it behind the existing HTTPS model gateway. All routes require the bearer token. Context assembly and authorization stay in the Portal. Trusted callers can request `response_schema: "max_core.event_envelope.v1"` with `subject` and `lineage` supplied separately; the adapter requests constrained decoding and rejects proposals with mismatched subject, correlation or lineage. The model output does not authorize or dispatch events. On success, the adapter writes a metadata-only `bemax.inference.completed` event to its SQLite outbox, without prompt or completion text. Portal inference also persists validated events in its provider observations. The SQLite outbox is for local retention and export; it does not publish to an event bus automatically.
 
 <!-- coderabbit-ai-generated:v1 -->
 

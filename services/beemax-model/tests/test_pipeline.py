@@ -168,3 +168,11 @@ def test_adapter_checks_proposal_and_records_metadata_only(tmp_path):
         saved = db.execute("SELECT event_json FROM inference_events").fetchall()
         assert len(saved) == 2
         assert all("private question" not in row[0] and "text reply" not in row[0] for row in saved)
+
+
+def test_temporary_provider_cannot_enter_approved_training_export(tmp_path):
+    entries = records("temporary", "train")
+    entries[-1][0]["producer"] = "workers-ai-temp"
+    events, approvals = export_dataset(tmp_path, entries)
+    with pytest.raises(ValueError, match="source or training purpose"):
+        build(events, approvals, tmp_path / "data")
