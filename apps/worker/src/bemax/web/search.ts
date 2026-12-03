@@ -33,13 +33,19 @@ export async function boundedJson(response: Response, limit = 262144): Promise<u
 
 /** Search is explicitly requested by the user and sent only to the configured binding. */
 export async function searchWeb(env: Env, query: string): Promise<WebSource[]> {
-  if (!env.BEEMAX_WEB_SEARCH) throw new Error("Web search is not configured");
+  if (!env.BEEMAX_WEB_SEARCH) throw new Error("Web search is not configured. Turn off 'Search the web for answers' to keep chatting, or follow services/beemax-model/WEB-SEARCH-SETUP.md to enable it.");
   const text = query.trim();
   if (!text || text.length > 400) throw new Error("Web search queries must be 1–400 characters");
   const response = await env.BEEMAX_WEB_SEARCH.fetch("https://beemax-web.internal/search", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: text }), signal: AbortSignal.timeout(22000),
   });
-  if (!response.ok) throw new Error("Web search is unavailable");
+  if (!response.ok) {
+    const failure = await boundedJson(response).catch(() => undefined);
+    const providerError = failure && typeof failure === "object" ? (failure as { error?: unknown }).error : undefined;
+    if (providerError === "Web search not configured")
+      throw new Error("Web search isn't configured yet. Turn off 'Search the web for answers' to keep chatting, or follow services/beemax-model/WEB-SEARCH-SETUP.md to enable it.");
+    throw new Error("Web search is unavailable");
+  }
   const result = await boundedJson(response);
   if (!result || typeof result !== "object" || !Array.isArray((result as { results?: unknown }).results))
     throw new Error("Invalid web search response");

@@ -51,3 +51,7 @@ storage = "sqlite"
 
 [triggers]
 crons = ["* * * * *"]
+
+[[services]]
+binding = "BEEMAX_WEB_SEARCH"
+service = "beemax-web-search"
