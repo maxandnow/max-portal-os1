@@ -33,10 +33,37 @@ Assignment:
     assignedAt:
       type: string
       format: date-time
+    resultId:
+      type:
+      - string
+      - 'null'
+    sourceText:
+      type:
+      - string
+      - 'null'
+    generatedText:
+      type:
+      - string
+      - 'null'
+    summary:
+      type:
+      - string
+      - 'null'
+    acceptedAt:
+      type:
+      - string
+      - 'null'
+    completedAt:
+      type:
+      - string
+      - 'null'
+    assignedBy:
+      type: string
 AssignmentPage:
   type: object
   required:
   - items
+  - nextCursor
   - hasMore
   properties:
     items:

@@ -56,8 +56,13 @@ named staff credentials using the secret `STAFF_CREDENTIALS`, a JSON array:
 [{"id":"named-staff-id","role":"Operator","tokenSha256":"<64 lowercase hex SHA-256 characters>"}]
 ```
 
-Roles: Governor, Admin, Operator, Read Only. All can read operational screens;
-only Governor can mutate private APIs or read detailed decisions. Governor Console
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3bc9c679d50c02a261da124f313194b0a093fc359bdbbe3ef957268af017cca7 -->
+
+Roles: Governor, Admin, Operator, Read Only, Architect, Executive, Researcher and Guest. Staff can read workflow and supervised assignment metadata; Executive and Governor can create workflows and read history and research results. Governor supervises execution and security; Governor and Architect can administer the research ICV. Other private mutations and detailed decisions remain Governor-only.
+
+<!-- /coderabbit-ai-generated:v1 --> Governor Console
 is guarded in the frontend. Staff tokens are held in tab memory, attached to API
 requests, and cleared on reload/sign-out. Invalidated credentials are rejected on
 the next API request. `GET /api/session` returns the authenticated staff identity.

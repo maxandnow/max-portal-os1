@@ -20,8 +20,10 @@ export async function workflowsApi(request: Request, env: Env): Promise<Response
   if (!identity) return json({ error: "Staff sign-in required" }, 401);
   const permission: WorkflowPermission = path === "/api/workflows/history" ? "workflow.history.read"
     : /^\/api\/workflows\/history\//.test(path) ? "workflow.history.detail"
-    : /^\/api\/workflows\/requeue\//.test(path) ? "workflow.requeue" : "workflow.manage";
-  if (!hasWorkflowPermission(identity, permission)) return json({ error: "Governor permission required" }, 403);
+    : /^\/api\/workflows\/requeue\//.test(path) ? "workflow.requeue"
+    : path === "/api/workflows" && request.method === "POST" ? "workflow.create"
+    : request.method === "GET" && (path === "/api/workflows" || (/^\/api\/workflows\/[^/]+$/.test(path) && !["/api/workflows/security", "/api/workflows/create"].includes(path))) ? "workflow.read" : "workflow.manage";
+  if (!hasWorkflowPermission(identity, permission)) return json({ error: "Permission required" }, 403);
   const store = new D1WorkflowStore(env.DB, identity.id);
   const engine = new WorkflowEngine(store);
   try {
@@ -62,6 +64,21 @@ export async function workflowsApi(request: Request, env: Env): Promise<Response
     if ((path === "/api/workflows" || path === "/api/workflows/create") && request.method === "POST") {
       let body: Record<string, unknown>;
       try { body = await readObject(request); } catch { return json({ error: "Invalid request" }, 400); }
+      if (body.type === "research" && path === "/api/workflows") {
+        if (typeof body.name !== "string" || !body.name.trim() || body.name.length > 160 || body.module !== "max-sport")
+          return json({ error: "A name and supported module are required" }, 400);
+        if (body.requestedBy !== undefined && body.requestedBy !== identity.id) return json({ error: "Requested actor does not match the authenticated identity" }, 403);
+        const now = new Date().toISOString();
+        const workflow: Workflow = { workflowId: crypto.randomUUID(), name: body.name.trim(), module: "max-sport", status: "draft", progress: 0,
+          assignedIcvs: [], steps: [], createdAt: now, createdBy: identity.id, correlationId: crypto.randomUUID() };
+        await env.DB.batch([
+          env.DB.prepare(`INSERT INTO workflows(workflow_id,name,module_name,status,progress,correlation_id,created_by,created_at,updated_at,updated_by,revision,payload)
+            VALUES(?,?,?,?,?,?,?,?,?,?,1,?)`).bind(workflow.workflowId, workflow.name, workflow.module, workflow.status, 0, workflow.correlationId, identity.id, now, now, identity.id, JSON.stringify(workflow)),
+          env.DB.prepare("INSERT INTO supervised_research(workflow_id,created_at) VALUES(?,?)").bind(workflow.workflowId, now),
+          env.DB.prepare("UPDATE workflows SET status='queued',payload=json_set(payload,'$.status','queued'),updated_at=?,updated_by=?,revision=revision+1 WHERE workflow_id=? AND status='draft'").bind(now, identity.id, workflow.workflowId),
+        ]);
+        return json({ ...workflow, status: "queued" }, 201);
+      }
       if (typeof body.name !== "string" || !body.name.trim() || body.name.length > 160 || body.module !== "max-sport" || body.workflow !== report.id)
         return json({ error: "A name, supported module and workflow are required" }, 400);
       const now = new Date().toISOString();
@@ -98,7 +115,7 @@ export async function workflowsApi(request: Request, env: Env): Promise<Response
         else if (operation === "archive" && (current.status === "completed" || current.status === "cancelled")) await engine.update(id, { status: "archived" });
         else return json({ error: "Action not allowed in current state" }, 409);
       } catch (cause) {
-        if (cause instanceof Error && /Workflow changed concurrently|Invalid workflow transition|Terminal workflow|Only failed/.test(cause.message)) return json({ error: "Workflow state changed or action is not allowed" }, 409);
+        if (cause instanceof Error && /Workflow changed concurrently|Invalid workflow transition|Terminal workflow|Only failed|ICV or workflow is not ready/.test(cause.message)) return json({ error: "Workflow state changed or action is not allowed" }, 409);
         throw cause;
       }
       return json({ success: true, workflowId: id, status: (await engine.get(id))?.status });

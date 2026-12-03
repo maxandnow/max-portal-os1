@@ -9,6 +9,10 @@ describe("guarded D1 rollbacks", () => {
     const now = new Date().toISOString();
     await bindings.DB.prepare("INSERT INTO icv_registry(id,name,role,domain,status,updated_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)")
       .bind("icv-rollback", "Test", "research", "global", "inactive", "governor", now, now).run();
+    await bindings.DB.prepare("INSERT INTO icv_capabilities(icv_id,capability) VALUES(?,?)").bind("icv-rollback", "research").run();
+    await expect(bindings.DB.exec(bindings.TEST_ROLLBACKS["0025_supervised_research"]!)).rejects.toThrow(/CHECK/);
+    expect(await exists("icv_capabilities")).toBe(true);
+    await bindings.DB.prepare("DELETE FROM icv_capabilities WHERE icv_id=?").bind("icv-rollback").run();
     await expect(bindings.DB.exec(bindings.TEST_ROLLBACKS["0024_icv_registry_foundation"]!)).rejects.toThrow(/CHECK/);
     expect(await exists("icv_registry")).toBe(true);
     expect((await bindings.DB.prepare("SELECT COUNT(*) AS count FROM icv_lifecycle_events").first<{ count: number }>())?.count).toBe(1);
@@ -27,6 +31,7 @@ describe("guarded D1 rollbacks", () => {
   });
   it("removes empty new tables in reverse migration order", async () => {
     for (const [migration, tables] of [
+      ["0025_supervised_research", ["workflow_results", "supervised_research", "icv_capabilities", "supervised_transition_guard"]],
       ["0024_icv_registry_foundation", ["icv_registry", "icv_lifecycle_events", "icv_assignments"]],
       ["0023_security_escalation_archive", ["security_escalations", "workflow_history_archive"]],
       ["0022_security_audit", ["security_alerts", "security_audit", "authorization_audit"]],
@@ -37,7 +42,7 @@ describe("guarded D1 rollbacks", () => {
       for (const table of tables) expect(await exists(table)).toBe(false);
     }
     await applyD1Migrations(bindings.DB, bindings.TEST_MIGRATIONS);
-    for (const table of ["icv_registry", "icv_lifecycle_events", "icv_assignments", "security_escalations", "workflow_history_archive", "security_audit", "workflow_history"]) expect(await exists(table)).toBe(true);
+    for (const table of ["workflow_results", "supervised_research", "icv_capabilities", "icv_registry", "icv_lifecycle_events", "icv_assignments", "security_escalations", "workflow_history_archive", "security_audit", "workflow_history"]) expect(await exists(table)).toBe(true);
   });
 
 });

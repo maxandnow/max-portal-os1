@@ -1,8 +1,8 @@
 import type { StaffIdentity } from "../../apps/worker/src/access.js";
 
-export type WorkflowPermission = "workflow.history.read" | "workflow.history.detail" | "workflow.requeue" | "workflow.manage";
-const governorPermissions: readonly WorkflowPermission[] = ["workflow.history.read", "workflow.history.detail", "workflow.requeue", "workflow.manage"];
-/** No other staff role has been granted these new permissions. */
+export type WorkflowPermission = "workflow.read" | "workflow.create" | "workflow.history.read" | "workflow.history.detail" | "workflow.requeue" | "workflow.manage";
 export function hasWorkflowPermission(identity: StaffIdentity, permission: WorkflowPermission): boolean {
-  return identity.role === "Governor" && governorPermissions.includes(permission);
+  if (identity.role === "Governor") return true;
+  if (permission === "workflow.read") return true;
+  return identity.role === "Executive" && ["workflow.create", "workflow.history.read", "workflow.history.detail"].includes(permission);
 }

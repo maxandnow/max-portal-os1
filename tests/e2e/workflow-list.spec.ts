@@ -24,7 +24,7 @@ describe("workflow list and detail", () => {
   it("returns an empty page and enforces Governor access", async () => {
     expect(await (await request("")).json()).toEqual({ items: [], hasMore: false, nextCursor: null });
     expect((await request("", "")).status).toBe(401);
-    expect((await request("", "synthetic-operator-token")).status).toBe(403);
+    expect((await request("", "synthetic-operator-token")).status).toBe(200);
   });
   it("continues deterministically across timestamp ties and concurrent inserts", async () => {
     const now = Date.now();

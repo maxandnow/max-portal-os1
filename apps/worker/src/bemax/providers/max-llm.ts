@@ -3,7 +3,7 @@ import type { ProviderRouter } from "./router.js";
 import type { EmbeddingProvider } from "../embeddings/provider.js";
 import type { MemoryNode } from "../memory-graph/types.js";
 import type { MemoryRetrievalService } from "../retrieval/service.js";
-import type { RankedMemory } from "../embeddings/service.js";
+import type { RankedMemory } from "../embeddings/types.js";
 
 export interface CognitiveProvider {
   readonly id: string;
@@ -41,7 +41,7 @@ export class MaxLLM {
     return vectors.map(({ memory, vector }) => {
       const dot = vector.length === queryVector.length ? vector.reduce((sum, value, i) => sum + value * queryVector[i]!, 0) : 0;
       const magnitude = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0));
-      return { memory, score: queryMagnitude && magnitude ? dot / (queryMagnitude * magnitude) : 0 };
+      return { memoryId: memory.id, memory, score: queryMagnitude && magnitude ? dot / (queryMagnitude * magnitude) : 0 };
     }).filter((item) => Number.isFinite(item.score)).sort((a, b) => b.score - a.score).slice(0, Math.max(1, Math.min(limit, 100)));
   }
 

@@ -112,6 +112,10 @@ ICV:
     updatedAt:
       type: string
       format: date-time
+    capabilities:
+      type: array
+      items:
+        type: string
 LifecycleEvent:
   type: object
   properties:

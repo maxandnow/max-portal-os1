@@ -20,7 +20,7 @@ export default defineConfig({
             new URL("./max-core/storage/schema.sql", import.meta.url),
             "utf8",
           ),
-          TEST_ROLLBACKS: Object.fromEntries(["0021_workflow_history", "0022_security_audit", "0023_security_escalation_archive", "0024_icv_registry_foundation"].map((name) => [name, readFileSync(new URL(`./apps/worker/d1/rollbacks/${name}.down.sql`, import.meta.url), "utf8")])),
+          TEST_ROLLBACKS: Object.fromEntries(["0021_workflow_history", "0022_security_audit", "0023_security_escalation_archive", "0024_icv_registry_foundation", "0025_supervised_research"].map((name) => [name, readFileSync(new URL(`./apps/worker/d1/rollbacks/${name}.down.sql`, import.meta.url), "utf8")])),
           TEST_MIGRATIONS: await readD1Migrations(
             "./apps/worker/d1/migrations",
           ),

@@ -51,7 +51,7 @@ function GovernorOnly({ children }: { children: React.ReactNode }) {
   return useGovernor().role === "Governor" ? children : <section className="panel"><h1>Governor access required</h1><Link to="/">Return to dashboard</Link></section>;
 }
 function ArchitectOnly({ children }: { children: React.ReactNode }) {
-  return rolePolicy(useGovernor().role).canUseArchitect ? children : <section className="panel"><h1>Governor access required</h1><Link to="/">Return to dashboard</Link></section>;
+  return rolePolicy(useGovernor().role).canUseArchitect ? children : <section className="panel"><h1>Governor or Architect access required</h1><Link to="/">Return to dashboard</Link></section>;
 }
 function AuthenticatedPortal() {
   return <GovernorLayout><a href="#main-content" className="skip-link">Skip to content</a><Outlet /></GovernorLayout>;

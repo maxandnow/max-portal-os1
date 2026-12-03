@@ -21,11 +21,17 @@ export { InstantSpaceDurableObject } from "./InstantSpaceDurableObject.js";
 
 async function withAuthorizationCode(request: Request, response: Response): Promise<Response> {
   const path = new URL(request.url).pathname;
-  if (![401, 403].includes(response.status) || !/^\/api\/(?:workflows|security)(?:\/|$)/.test(path)) return response;
-  const body = await response.clone().json().catch(() => ({})) as { error?: unknown };
+  if (response.status < 400 || !/^\/api\/(?:workflows|security|assignments|registry\/icvs)(?:\/|$)/.test(path)) return response;
+  const body = await response.clone().json().catch(() => ({})) as { error?: unknown; code?: unknown; message?: unknown; correlationId?: unknown };
   const message = typeof body.error === "string" ? body.error : "Access denied";
-  const code = response.status === 401 ? "AUTH_001" : /^\/api\/workflows\/requeue\//.test(path) ? "AUTHZ_003" : "AUTHZ_002";
-  return Response.json({ ...body, code, message, correlationId: crypto.randomUUID() }, { status: response.status, headers: response.headers });
+  const code = typeof body.code === "string" ? body.code
+    : response.status === 401 ? "AUTH_001"
+    : response.status === 403 ? (/^\/api\/(?:workflows\/requeue\/|assignments(?:\/|$)|registry\/icvs(?:\/|$))/.test(path) ? "AUTHZ_003" : "AUTHZ_002")
+    : response.status === 400 ? (message === "Invalid cursor" ? "SEC_003" : "VALIDATION_001")
+    : response.status === 404 ? (path.startsWith("/api/workflows") ? "WF_002" : "RESOURCE_001")
+    : response.status === 409 ? (path.startsWith("/api/workflows/requeue/") ? "WF_003" : "CONFLICT_001") : "SYS_001";
+  return Response.json({ ...body, code, message: typeof body.message === "string" ? body.message : message,
+    correlationId: typeof body.correlationId === "string" ? body.correlationId : crypto.randomUUID() }, { status: response.status, headers: response.headers });
 }
 
 export default {

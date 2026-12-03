@@ -2,7 +2,8 @@ import { mapEvent, mapState, type EventRow, type StateRow } from "./workflow-his
 import type { PagedWorkflowHistory, WorkflowHistoryQuery, WorkflowHistoryRecord } from "./workflow-history.types.js";
 import { workflowTransitions } from "../../runtime/workflow-engine/state-machine.js";
 
-interface Cursor { createdAt: string; id: string; status: string | null; module: string | null; scope?: "list" }
+type CursorScope = "list" | "assignments" | "icvs";
+interface Cursor { createdAt: string; id: string; status: string | null; module: string | null; scope?: CursorScope }
 const keyPattern = /^[A-Za-z0-9_-]{1,120}$/;
 const encoder = new TextEncoder();
 const base64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -22,7 +23,7 @@ async function writeCursor(cursor: Cursor, secret?: string): Promise<string> {
   const sig = await crypto.subtle.sign("HMAC", await signingKey(secret), encoder.encode(payload));
   return `${payload}.${base64url(new Uint8Array(sig))}`;
 }
-async function readCursor(value: string, query: WorkflowHistoryQuery, secret?: string, scope: "history" | "list" = "history"): Promise<Cursor> {
+async function readCursor(value: string, query: WorkflowHistoryQuery, secret?: string, scope: "history" | CursorScope = "history"): Promise<Cursor> {
   const key = await signingKey(secret);
   try {
     if (value.length > 2048) throw new Error();
@@ -31,9 +32,15 @@ async function readCursor(value: string, query: WorkflowHistoryQuery, secret?: s
     const parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(unbase64url(parts[0]))) as Cursor;
     if (!parsed || typeof parsed.createdAt !== "string" || !Number.isFinite(Date.parse(parsed.createdAt)) || Date.parse(parsed.createdAt) > Date.now() ||
         typeof parsed.id !== "string" || !keyPattern.test(parsed.id) || parsed.status !== (query.status ?? null) || parsed.module !== (query.module ?? null) ||
-        parsed.scope !== (scope === "list" ? "list" : undefined)) throw new Error();
+        parsed.scope !== (scope === "history" ? undefined : scope)) throw new Error();
     return parsed;
   } catch { throw new Error("Invalid cursor"); }
+}
+export async function readScopedCursor(value: string, scope: "assignments" | "icvs", filter: string | undefined, secret?: string) {
+  return readCursor(value, { module: filter }, secret, scope);
+}
+export async function writeScopedCursor(createdAt: string, id: string, scope: "assignments" | "icvs", filter: string | undefined, secret?: string) {
+  return writeCursor({ createdAt, id, status: null, module: filter ?? null, scope }, secret);
 }
 export async function listWorkflows(db: D1Database, limit: number, cursor: string | undefined, secret?: string) {
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100 || cursor === "") throw new Error("Invalid workflow query");

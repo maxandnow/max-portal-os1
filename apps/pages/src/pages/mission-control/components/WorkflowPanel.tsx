@@ -13,7 +13,7 @@ export function WorkflowPanel({ workflows }: { workflows?: WorkflowDeclaration[]
   const tracked = useApi(loadWorkflows, 15000);
   return <section className="panel"><h2>Workflows</h2><p>Declared: {workflows ? workflows.map((w) => `${w.id} (${w.status})`).join(", ") || "None" : "Unavailable or loading"}.</p>
     <h3>Tracked workflows</h3><AsyncState {...tracked} retry={tracked.reload} />
-    {tracked.data && <><p>Tracked workflows, page {cursors.length}. ICV execution is not connected.</p>
+    {tracked.data && <><p>Tracked workflows, page {cursors.length}. Supervised research results appear in workflow details.</p>
       {tracked.data.items.filter((item) => ["draft", "queued", "running", "review"].includes(item.status)).length === 0 && <p>No active workflows on this page.</p>}
       {tracked.data.items.filter((item) => ["draft", "queued", "running", "review"].includes(item.status)).map((item) => <p key={item.workflowId}><Link to={`/mission-control/history/${encodeURIComponent(item.workflowId)}`}>{item.name}</Link> · {item.status} · {item.progress}%</p>)}
       <button type="button" disabled={cursors.length === 1} onClick={() => setCursors((current) => current.slice(0, -1))}>Previous</button>{" "}

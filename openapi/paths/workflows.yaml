@@ -5,9 +5,8 @@ path_workflows:
     - Workflows
     summary: List tracked workflows
     x-implementation-status: implemented
-    x-required-role: Governor
     x-required-permissions:
-    - workflow.manage
+    - workflow.read
     x-contract-test:
       path: /workflows
       status: 200
@@ -52,17 +51,16 @@ path_workflows:
             schema:
               $ref: ../openapi.yaml#/components/schemas/ApiError
     operationId: getWorkflows
-    description: Lists workflows in descending creation time and ID order. Cursor pages
-      require WORKFLOW_CURSOR_SIGNING_KEY when more results are available. Inserts ahead
-      of the cursor appear on a fresh traversal; the result is not a snapshot.
+    description: Lists workflows in descending creation time and ID order. Cursor pages require WORKFLOW_CURSOR_SIGNING_KEY
+      when more results are available. Inserts ahead of the cursor appear on a fresh traversal; the result
+      is not a snapshot.
     security:
     - bearerAuth: []
   post:
     tags:
     - Workflows
-    summary: Create a draft workflow
+    summary: Create a workflow
     x-implementation-status: implemented
-    x-required-role: Governor
     x-contract-test:
       path: /workflows
       status: 400
@@ -95,15 +93,42 @@ path_workflows:
       content:
         application/json:
           schema:
-            $ref: ../openapi.yaml#/components/schemas/CreateWorkflowRequest
-          example:
-            name: Sports scouting report
-            module: max-sport
-            workflow: report-generation
+            anyOf:
+            - $ref: ../openapi.yaml#/components/schemas/CreateWorkflowRequest
+            - type: object
+              required:
+              - name
+              - type
+              - module
+              properties:
+                name:
+                  type: string
+                  maxLength: 160
+                type:
+                  const: research
+                module:
+                  const: max-sport
+                requestedBy:
+                  type: string
+          examples:
+            legacy:
+              value:
+                name: Sports scouting report
+                module: max-sport
+                workflow: report-generation
+            research:
+              value:
+                name: Research provided sports source
+                type: research
+                module: max-sport
+                requestedBy: governor
     operationId: postWorkflows
-    description: Create a draft workflow.
+    description: Governor or Executive may create a legacy draft or a supervised research workflow, which
+      records draft then queued. requestedBy, if present, must match the authenticated identity.
     security:
     - bearerAuth: []
+    x-required-permissions:
+    - workflow.create
 path_workflows_create:
   post:
     tags:
@@ -169,7 +194,6 @@ path_workflows_workflowId:
     - Workflows
     summary: Get workflow
     x-implementation-status: implemented
-    x-required-role: Governor
     x-contract-test:
       path: /workflows/missing
       status: 404
@@ -205,7 +229,7 @@ path_workflows_workflowId:
     operationId: getWorkflowsWorkflowId
     description: Get workflow.
     x-required-permissions:
-    - workflow.manage
+    - workflow.read
     security:
     - bearerAuth: []
   put:
@@ -213,8 +237,8 @@ path_workflows_workflowId:
     summary: Replace a workflow
     tags:
     - Workflows
-    description: Proposed only. Lifecycle transitions remain enforced; execution states
-      require the future executor.
+    description: Proposed only. Lifecycle transitions remain enforced; execution states require the future
+      executor.
     x-implementation-status: planned
     x-required-permissions:
     - workflow.manage
@@ -251,8 +275,8 @@ path_workflows_workflowId:
     summary: Partially update a workflow
     tags:
     - Workflows
-    description: Proposed only. Lifecycle transitions remain enforced; execution states
-      require the future executor.
+    description: Proposed only. Lifecycle transitions remain enforced; execution states require the future
+      executor.
     x-implementation-status: planned
     x-required-permissions:
     - workflow.manage
@@ -293,7 +317,6 @@ path_workflows_history:
     - Workflows
     summary: List historical workflows
     x-implementation-status: implemented
-    x-required-role: Governor
     x-contract-test:
       path: /workflows/history
       status: 200
@@ -323,10 +346,9 @@ path_workflows_history:
           application/json:
             schema:
               $ref: ../openapi.yaml#/components/schemas/ApiError
-    description: Historical current states plus workflows with failed attempts, ordered
-      by createdAt DESC and workflowId DESC. A cursor uses those fields, is signed
-      and bound to status/module filters. Inserts ahead of a cursor are not included
-      in later pages; this is not snapshot pagination.
+    description: Historical current states plus workflows with failed attempts, ordered by createdAt DESC
+      and workflowId DESC. A cursor uses those fields, is signed and bound to status/module filters. Inserts
+      ahead of a cursor are not included in later pages; this is not snapshot pagination.
     parameters:
     - $ref: ../openapi.yaml#/components/parameters/CursorParam
     - $ref: ../openapi.yaml#/components/parameters/LimitParam
@@ -372,7 +394,6 @@ path_workflows_history_workflowId:
     - Workflows
     summary: Get workflow and transition history
     x-implementation-status: implemented
-    x-required-role: Governor
     x-contract-test:
       path: /workflows/history/missing
       status: 404

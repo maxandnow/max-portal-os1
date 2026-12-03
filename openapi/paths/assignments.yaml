@@ -41,17 +41,24 @@ path_assignments:
           application/json:
             schema:
               $ref: ../openapi.yaml#/components/schemas/ErrorResponse
-    x-implementation-status: planned
+    x-implementation-status: implemented
     tags:
     - Assignments
     parameters:
     - $ref: ../openapi.yaml#/components/parameters/CursorParam
     - $ref: ../openapi.yaml#/components/parameters/LimitParam
+    - name: workflowId
+      in: query
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 120
     operationId: getAssignments
-    description: List assignments.
+    description: Lists supervised assignments in deterministic cursor order. Source and generated result
+      text are visible only to Governor and Executive.
     x-requires-pagination: true
     x-required-permissions:
-    - workflow.read
+    - assignment.read
   post:
     summary: Create an assignment
     security:
@@ -104,18 +111,20 @@ path_assignments:
             $ref: ../openapi.yaml#/components/schemas/AssignmentRequest
           example:
             workflowId: wf-123
-            icvId: sports-analytics-icv
-            reason: sportsbook market analysis
-          examples:
-            synthetic:
-              $ref: ../openapi.yaml#/components/examples/AssignmentRequestExample
-    x-implementation-status: planned
+            icvId: research-icv
+    x-implementation-status: implemented
     tags:
     - Assignments
     operationId: postAssignments
-    description: Create an assignment.
+    description: Creates an assignment for a queued supervised workflow and the active ICV selected by
+      its resolver.
     x-required-permissions:
     - workflow.execute
+    x-required-role: Governor
+    x-contract-test:
+      path: /assignments
+      status: 400
+      body: {}
 path_assignments_assignmentId:
   parameters:
   - name: assignmentId
@@ -164,13 +173,13 @@ path_assignments_assignmentId:
           application/json:
             schema:
               $ref: ../openapi.yaml#/components/schemas/ErrorResponse
-    x-implementation-status: planned
+    x-implementation-status: implemented
     tags:
     - Assignments
     operationId: getAssignmentsAssignmentId
-    description: Get an assignment.
+    description: Returns assignment metadata to staff; result text is restricted to Governor and Executive.
     x-required-permissions:
-    - workflow.read
+    - assignment.read
 path_assignments_assignmentId_accept:
   parameters:
   - name: assignmentId

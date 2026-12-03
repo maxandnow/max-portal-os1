@@ -3,10 +3,8 @@ openapi: 3.1.0
 info:
   title: Portal-OS API
   version: 1.0.0
-  description: Implemented workflow and security APIs, the existing ICV host API,
-    and explicitly marked planned authentication, ICV governance, assignment and Governor
-    APIs. Planned operations and permission labels are proposals, not implemented
-    endpoints or grants.
+  description: Implemented staff, workflow, supervised research and security APIs with explicitly marked
+    planned interfaces.
 servers:
 - url: /api
 security:
@@ -17,9 +15,9 @@ tags:
 - name: Workflows
   description: Workflow state and history.
 - name: ICVs
-  description: Existing runtime and proposed administrative registry.
+  description: Existing host runtime and supervised administrative registration.
 - name: Assignments
-  description: Proposed assignment APIs.
+  description: Supervised assignment API and proposed broader lifecycle APIs.
 - name: Security
   description: Security operations and audit.
 - name: Governor
@@ -119,13 +117,32 @@ paths:
     $ref: ./paths/security.yaml#/path_security_retention_run
   /topology:
     $ref: ./paths/governor.yaml#/path_topology
+  /registry/icvs:
+    $ref: ./paths/supervised.yaml#/path_registry_icvs
+  /registry/icvs/{icvId}:
+    $ref: ./paths/supervised.yaml#/path_registry_icvs_id
+  /registry/icvs/{icvId}/activate:
+    $ref: ./paths/supervised.yaml#/path_registry_icvs_activate
+  /registry/icvs/{icvId}/suspend:
+    $ref: ./paths/supervised.yaml#/path_registry_icvs_suspend
+  /registry/icvs/{icvId}/archive:
+    $ref: ./paths/supervised.yaml#/path_registry_icvs_archive
+  /workflows/{workflowId}/resolve:
+    $ref: ./paths/supervised.yaml#/path_supervised_resolve
+  /workflows/{workflowId}/complete:
+    $ref: ./paths/supervised.yaml#/path_supervised_complete
+  /assignments/{assignmentId}/execute:
+    $ref: ./paths/supervised.yaml#/path_assignment_execute
+  /assignments/{assignmentId}/result:
+    $ref: ./paths/supervised.yaml#/path_assignment_result
+  /registries:
+    $ref: ./paths/supervised.yaml#/path_registries
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
-      description: Current staff credentials are opaque bearer tokens; JWT sessions
-        are planned.
+      description: Current staff credentials are opaque bearer tokens; JWT sessions are planned.
   parameters:
     CursorParam:
       name: cursor
@@ -140,8 +157,7 @@ components:
       name: limit
       in: query
       required: false
-      description: Requests up to 99999 are accepted; the effective page size is capped
-        at 100.
+      description: Requests up to 99999 are accepted; the effective page size is capped at 100.
       x-effective-maximum: 100
       schema:
         type: integer
@@ -484,8 +500,7 @@ components:
             message: internal server error
             correlationId: synthetic-id
     BadRequest:
-      description: Proposed standardized validation error; existing endpoints return
-        ApiError.
+      description: Proposed standardized validation error; existing endpoints return ApiError.
       x-implementation-status: planned
       content:
         application/json:

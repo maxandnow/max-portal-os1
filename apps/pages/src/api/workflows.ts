@@ -3,6 +3,8 @@ import type { Workflow } from "../../../../runtime/workflow-engine/types";
 import type { PagedWorkflowHistory, WorkflowHistoryRecord } from "../../../../services/workflow-history/workflow-history.types";
 export type { Workflow, PagedWorkflowHistory, WorkflowHistoryRecord };
 export interface WorkflowDetail { workflow: Workflow; transitions: WorkflowHistoryRecord[]; hasMore: boolean }
+export interface SupervisedAssignment { assignmentId: string; workflowId: string; icvId: string; status: string; resultId: string | null; generatedText: string | null; summary: string | null; acceptedAt: string | null }
+export const getWorkflowAssignments = (id: string, signal?: AbortSignal) => api<{ items: SupervisedAssignment[] }>(`/api/assignments?workflowId=${encodeURIComponent(id)}`, { signal });
 export interface WorkflowPage { items: Workflow[]; hasMore: boolean; nextCursor: string | null }
 export const getWorkflows = (cursor: string | null, signal?: AbortSignal) => {
   const params = new URLSearchParams();
