@@ -47,19 +47,29 @@ async function readPage(browser: Pick<BrowserRun, "quickAction">, url: string, q
 export default {
   async fetch(request: Request, env: SearchEnv): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname !== "/search" || request.method !== "POST") return Response.json({ error: "Not found" }, { status: 404 });
-    if (!env.BRAVE_SEARCH_API_KEY?.trim()) return Response.json({ error: "Web search not configured", code: "BRAVE_SEARCH_NOT_CONFIGURED" }, { status: 503 });
+    if (!["/search", "/read"].includes(url.pathname) || request.method !== "POST") return Response.json({ error: "Not found" }, { status: 404 });
+    const braveKey = env.BRAVE_SEARCH_API_KEY;
+    if (url.pathname === "/search" && !braveKey?.trim()) return Response.json({ error: "Web search not configured", code: "BRAVE_SEARCH_NOT_CONFIGURED" }, { status: 503 });
     const length = Number(request.headers.get("Content-Length") ?? 0);
-    if (length > 2048) return Response.json({ error: "Request too large" }, { status: 413 });
+    const limit = url.pathname === "/read" ? 4096 : 2048;
+    if (length > limit) return Response.json({ error: "Request too large" }, { status: 413 });
     let payload: unknown;
-    try { payload = await boundedJson(new Response(request.body), 2048); }
+    try { payload = await boundedJson(new Response(request.body), limit); }
     catch { return Response.json({ error: "Invalid request" }, { status: 400 }); }
     const query = (payload as { query?: unknown })?.query;
+    if (url.pathname === "/read") {
+      const target = publicWebUrl((payload as { url?: unknown })?.url);
+      if (!target || typeof query !== "string" || query.length > 400) return Response.json({ error: "Invalid page request" }, { status: 400 });
+      if (!env.BROWSER) return Response.json({ error: "Page reading is not configured", code: "PAGE_READING_NOT_CONFIGURED" }, { status: 503 });
+      const page = await readPage(env.BROWSER, target, query);
+      if (page.pageStatus !== "read") return Response.json({ error: "Page could not be read", code: "PAGE_READING_UNAVAILABLE" }, { status: 503 });
+      return Response.json(page, { headers: { "Cache-Control": "no-store" } });
+    }
     if (typeof query !== "string" || !query.trim() || query.length > 400) return Response.json({ error: "Invalid query" }, { status: 400 });
     const upstream = new URL("https://api.search.brave.com/res/v1/web/search");
     upstream.searchParams.set("q", query.trim()); upstream.searchParams.set("count", "5");
     try {
-      const response = await fetch(upstream, { headers: { Accept: "application/json", "X-Subscription-Token": env.BRAVE_SEARCH_API_KEY }, signal: AbortSignal.timeout(8000), redirect: "manual" });
+      const response = await fetch(upstream, { headers: { Accept: "application/json", "X-Subscription-Token": braveKey! }, signal: AbortSignal.timeout(8000), redirect: "manual" });
       if (response.status === 401 || response.status === 403) return Response.json({ error: "Web search unavailable", code: "BRAVE_SEARCH_AUTH_FAILED" }, { status: 503 });
       if (!response.ok) throw new Error("Search provider failed");
       const data = await boundedJson(response);

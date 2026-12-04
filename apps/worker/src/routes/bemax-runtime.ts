@@ -10,7 +10,7 @@ import { ContextReasoner } from "../bemax/reasoning/context-reasoner.js";
 import { BemaxRuntime } from "../bemax/runtime/engine.js";
 import type { LLMProvider } from "../bemax/providers/provider.js";
 import { providerConfig, routeProvider } from "../providers.js";
-import { searchWeb } from "../bemax/web/search.js";
+import { publicWebUrl, readWebPage, searchWeb } from "../bemax/web/search.js";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -45,6 +45,10 @@ export async function handleBemaxChat(request: Request, env: Env): Promise<Respo
     (body.webSearch !== undefined && typeof body.webSearch !== "boolean")) {
     return json({ error: "conversationId and message are required" }, 400);
   }
+  if (body.readUrl !== undefined && (typeof body.readUrl !== "string" || !publicWebUrl(body.readUrl)))
+    return json({ error: "Enter a public HTTPS webpage URL." }, 400);
+  if (body.readUrl !== undefined && body.webSearch === true)
+    return json({ error: "Choose either a webpage or web search for this request." }, 400);
 
   const configs = providerConfig(env);
   const configured = env.BEEMAX_REASONING_PROVIDER === "workers-ai"
@@ -61,7 +65,8 @@ export async function handleBemaxChat(request: Request, env: Env): Promise<Respo
     const conversationRepository = new ConversationRepository(env.DB);
     const conversation = await conversationRepository.get(body.conversationId, identity.id);
     if (!conversation) return json({ error: "Conversation not found" }, 404);
-    const webSources = body.webSearch === true ? await searchWeb(env, body.message) : [];
+    const webSources = typeof body.readUrl === "string" ? await readWebPage(env, body.readUrl, body.message)
+      : body.webSearch === true ? await searchWeb(env, body.message) : [];
     const recentHistory = await conversationRepository.messages(conversation.id, identity.id, 6);
 
     const graph = new MemoryGraph(env.DB);
@@ -91,7 +96,7 @@ export async function handleBemaxChat(request: Request, env: Env): Promise<Respo
     // addNode assigns canonical persisted IDs distinct from the consolidator's temporary candidate IDs.
     await conversationRepository.append({ conversationId: conversation.id, ownerId: identity.id, role: "assistant",
       content: result.response, metadata: { confidence: result.confidence, memoriesUsed: result.memoriesUsed, ...(webSources.length ? { webSources } : {}) } });
-    return json(body.webSearch === true ? { ...result, webSources } : result);
+    return json(body.webSearch === true || body.readUrl !== undefined ? { ...result, webSources } : result);
   } catch (error) {
     const message = error instanceof Error ? error.message : "BEMAX request failed";
     return json({ error: message }, 503);

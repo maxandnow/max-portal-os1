@@ -14,9 +14,9 @@ export function createConversation(title = "BEEMAX HUD Session") {
 export function getConversationMessages(conversationId: string) {
   return apiWithRetry<BemaxConversationMessage[]>(`/api/bemax/conversations/${encodeURIComponent(conversationId)}/messages`);
 }
-export function chatBemax(conversationId: string, message: string, webSearch = false) {
+export function chatBemax(conversationId: string, message: string, webSearch = false, readUrl = "") {
   // Chat POSTs are deliberately not retried until the server supports idempotency keys.
-  return api<BemaxChatResponse>("/api/bemax/chat", { method: "POST", body: JSON.stringify({ conversationId, message, ...(webSearch ? { webSearch: true } : {}) }) });
+  return api<BemaxChatResponse>("/api/bemax/chat", { method: "POST", body: JSON.stringify({ conversationId, message, ...(webSearch ? { webSearch: true } : {}), ...(readUrl ? { readUrl } : {}) }) });
 }
 export function searchMemory(query: string) {
   return apiWithRetry<BemaxMemory[]>(`/api/bemax/memory?q=${encodeURIComponent(query)}`);

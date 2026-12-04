@@ -31,6 +31,33 @@ export async function boundedJson(response: Response, limit = 262144): Promise<u
   return JSON.parse(new TextDecoder().decode(bytes)) as unknown;
 }
 
+/** Reads one explicitly supplied URL using the private Cloudflare browser service. */
+export async function readWebPage(env: Env, value: string, query: string): Promise<WebSource[]> {
+  const url = publicWebUrl(value);
+  if (!url) throw new Error("Enter a public HTTPS webpage URL.");
+  if (!env.BEEMAX_WEB_SEARCH) throw new Error("Page reading is not configured. The Cloudflare browser service needs to be connected.");
+  let response: Response;
+  try {
+    response = await env.BEEMAX_WEB_SEARCH.fetch("https://beemax-web.internal/read", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, query: query.slice(0, 400) }), signal: AbortSignal.timeout(22000),
+    });
+  } catch { throw new Error("Page reading is unavailable. Please try again later."); }
+  if (!response.ok) {
+    let code: unknown;
+    try { code = (await boundedJson(response, 2048) as { code?: unknown })?.code; } catch { /* Use the generic message. */ }
+    if (code === "PAGE_READING_NOT_CONFIGURED") throw new Error("Page reading is not configured. The Cloudflare browser service needs to be connected.");
+    throw new Error("The page could not be read. It may be unavailable, redirected, or require sign-in.");
+  }
+  let page: unknown;
+  try { page = await boundedJson(response, 16384); } catch { throw new Error("The page returned no readable text."); }
+  if (!page || typeof page !== "object" || (page as { pageStatus?: unknown }).pageStatus !== "read" ||
+      typeof (page as { pageText?: unknown }).pageText !== "string" || !(page as { pageText: string }).pageText.trim())
+    throw new Error("The page returned no readable text.");
+  const text = (page as { pageText: string }).pageText;
+  return [{ id: "web-1", title: new URL(url).hostname, url, snippet: "Link provided by you", pageStatus: "read", pageText: text.slice(0, 4000), truncated: (page as { truncated?: unknown }).truncated === true || text.length > 4000 }];
+}
+
 /** Search is explicitly requested by the user and sent only to the configured binding. */
 export async function searchWeb(env: Env, query: string): Promise<WebSource[]> {
   if (!env.BEEMAX_WEB_SEARCH) throw new Error("Web search is not configured. An administrator must set up the Brave Search service and API key. Turn off 'Search the web for answers' to chat without it.");

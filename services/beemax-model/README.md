@@ -65,7 +65,15 @@ Cloudflare documents a Workers Free limit of one Browser Run Quick Action per 10
 
 <!-- coderabbit-ai-generated-section:v1:0879765d2034712798b9d24305e3e31af400a46b26e2a98378b16ed21f4b6700 -->
 
-Search runs only after Portal authentication and conversation ownership checks. The search service requires `BRAVE_SEARCH_API_KEY`; missing search configuration returns an error. For setup and recovery steps, see [Web search setup](WEB-SEARCH-SETUP.md). Page text is untrusted evidence and source links do not independently establish that an answer is correct. This is bounded extraction of search results, not unrestricted interactive browsing.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c9726d16c8660ba8aaf73e77665ae93f71425ff62179cab5fb70015b14872770 -->
+
+Search and link reading run only after Portal authentication and conversation ownership checks. Web search requires `BRAVE_SEARCH_API_KEY`. A user can instead supply one public HTTPS URL to **Read a webpage**; this uses the private Browser Run service without a Brave key. The client sends `readUrl` only when a link is supplied and does not combine link reading with search on the same request. Missing configuration and unreadable pages produce errors rather than invented page content.
+
+For setup and recovery steps, see [Web search setup](WEB-SEARCH-SETUP.md). Page text is untrusted evidence and source links do not independently establish that an answer is correct. The existing navigation and DNS restrictions above also apply to supplied links. This is bounded extraction, not unrestricted interactive browsing.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

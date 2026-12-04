@@ -22,6 +22,7 @@ export function BemaxHud() {
   const [confidence, setConfidence] = useState<number>();
   const [loading, setLoading] = useState(false);
   const [webSearch, setWebSearch] = useState(false);
+  const [readUrl, setReadUrl] = useState("");
   const [webSources, setWebSources] = useState<WebSource[]>();
   const [error, setError] = useState("");
   const [memories, setMemories] = useState<BemaxMemory[]>([]);
@@ -54,12 +55,12 @@ export function BemaxHud() {
   const handlePrompt = useCallback(async (prompt: string) => {
     setError(""); setResponse(""); setConfidence(undefined); setWebSources(undefined); setLastPrompt(prompt);
     const intent = parseIntent(prompt);
-    if (intent.type === "tool" && intent.target === "max-sports") {
+    if (!readUrl.trim() && intent.type === "tool" && intent.target === "max-sports") {
       if (role === "Governor") setSportsForm(true);
       else setError("Governor permission required to create a sports game.");
       return;
     }
-    if (intent.type === "navigate" || intent.type === "simulate") {
+    if (!readUrl.trim() && (intent.type === "navigate" || intent.type === "simulate")) {
       const target = intent.type === "simulate" ? "max-sim" : intent.target;
       if (!target) {
         setError("BEEMAX could not determine a valid Portal destination.");
@@ -77,7 +78,7 @@ export function BemaxHud() {
       setMemoryError(cause instanceof Error ? cause.message : "Memory retrieval failed.");
     }).finally(() => setMemoryLoading(false));
     try {
-      const result = await chatBemax(conversationId, prompt, webSearch);
+      const result = await chatBemax(conversationId, prompt, webSearch, readUrl.trim());
       setResponse(result.response || "No response was returned.");
       setConfidence(result.confidence);
       setWebSources(result.webSources);
@@ -88,7 +89,7 @@ export function BemaxHud() {
       setError(cause instanceof Error ? cause.message : "BEEMAX could not complete the request.");
       setActiveTools("failed");
     } finally { setLoading(false); }
-  }, [conversationId, navigate, role, webSearch]);
+  }, [conversationId, navigate, role, webSearch, readUrl]);
 
   const retryLast = useCallback(() => { if (lastPrompt && !loading) void handlePrompt(lastPrompt); }, [handlePrompt, lastPrompt, loading]);
 
@@ -98,7 +99,8 @@ export function BemaxHud() {
         <span className={`bemax-hud__connection ${conversationId ? "is-ready" : ""}`} aria-live="polite">{conversationId ? "SESSION READY" : "CONNECTING"}</span>
       </header>
       <BemaxPromptInput onSubmit={handlePrompt} loading={loading} />
-      <label className="bemax-web-option"><input type="checkbox" checked={webSearch} disabled={loading} onChange={(event) => setWebSearch(event.target.checked)} /> Search the web for answers (sends your question to the search service)</label>
+      <label className="bemax-web-option"><input type="checkbox" checked={webSearch} disabled={loading || Boolean(readUrl.trim())} onChange={(event) => setWebSearch(event.target.checked)} /> Search the web for answers (sends your question to the search service)</label>
+      <div className="bemax-page-option"><label htmlFor="bemax-page-url">Read a webpage (optional)</label><input id="bemax-page-url" type="url" value={readUrl} maxLength={2048} disabled={loading} placeholder="https://…" onChange={(event) => { setReadUrl(event.target.value); if (event.target.value.trim()) setWebSearch(false); }} /><small>Sends this public HTTPS link to Cloudflare Browser Run. Clear it to search the web instead.</small></div>
       {sportsForm && role === "Governor" && <SportsGameForm onClose={() => setSportsForm(false)} />}
       <div className="bemax-hud__messages" role="log" aria-live="polite" aria-relevant="additions">
         {messages.length === 0 && <p className="bemax-hud__empty">Ask BEEMAX to open a Portal workspace or answer a question.</p>}

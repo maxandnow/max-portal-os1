@@ -5,6 +5,26 @@ import webGateway from "../src/bemax-web-gateway";
 afterEach(() => vi.unstubAllGlobals());
 
 describe("private BEEMAX gateways", () => {
+  it("reads an explicitly supplied page without a Brave key and rejects unsafe links", async () => {
+    const quickAction = vi.fn(async (_action: string, options: { url: string; allowRequestPattern: string[]; setJavaScriptEnabled: boolean; allowResourceTypes: string[] }) => {
+      expect(options.url).toBe("https://news.example.org/story?x=1");
+      expect(options.setJavaScriptEnabled).toBe(false);
+      expect(options.allowResourceTypes).toEqual(["document"]);
+      const allowed = new RegExp(options.allowRequestPattern[0].slice(1, -1));
+      expect(allowed.test(options.url)).toBe(true);
+      expect(allowed.test("https://news.example.org/other")).toBe(false);
+      return Response.json({ success: true, result: "Page text for the reader." });
+    });
+    const call = (url: string, browser = true) => webGateway.fetch(new Request("https://binding.internal/read", {
+      method: "POST", body: JSON.stringify({ url, query: "summarize" }),
+    }), browser ? { BROWSER: { quickAction } as unknown as Pick<BrowserRun, "quickAction"> } : {});
+    expect(await (await call("https://news.example.org/story?x=1#section")).json()).toMatchObject({ pageStatus: "read", pageText: "Page text for the reader." });
+    for (const url of ["https://127.0.0.1/private", "https://service.internal/x", "http://news.example.org/x", "https://user:pass@news.example.org/x"]) expect((await call(url)).status).toBe(400);
+    expect(quickAction).toHaveBeenCalledTimes(1);
+    expect(await (await call("https://news.example.org/story", false)).json()).toMatchObject({ code: "PAGE_READING_NOT_CONFIGURED" });
+    quickAction.mockRejectedValueOnce(new Error("private browser failure"));
+    expect(await (await call("https://news.example.org/story")).json()).toMatchObject({ code: "PAGE_READING_UNAVAILABLE" });
+  });
   it("reports missing or rejected Brave credentials without exposing upstream errors", async () => {
     const fetchMock = vi.fn(async () => new Response("synthetic-key: upstream detail", { status: 401 }));
     vi.stubGlobal("fetch", fetchMock);
