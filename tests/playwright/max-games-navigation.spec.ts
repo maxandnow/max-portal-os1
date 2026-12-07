@@ -10,7 +10,7 @@ test("opens MAX-GAMES from Mission Control and BEEMAX and reaches existing tools
   await page.getByRole("region", { name: "Work with ICVs" }).getByRole("link", { name: /Open Mission Control/ }).click();
   await expect(page).toHaveURL(/\/portal\/mission-control$/);
   await page.goto(new URL("/portal/domains/max-games", baseURL).toString());
-  await expect(page.getByText(/The first playable game is still to be built/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Beacon Run" })).toBeVisible();
   await expect(page.getByText(/Build and QA need a connected executor/)).toBeVisible();
   await page.getByRole("article").filter({ hasText: "Product Factory" }).getByRole("link", { name: /Open Product Factory/ }).click();
   await expect(page).toHaveURL(/\/portal\/factory$/);
