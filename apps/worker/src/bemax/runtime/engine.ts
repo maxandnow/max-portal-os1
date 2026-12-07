@@ -35,6 +35,7 @@ export class BemaxRuntime {
       confidence: Number(confidence.toFixed(2)),
       memoriesCreated: consolidation.memories.map((memory) => memory.id),
       ...(webSources.length ? { webSources } : {}),
+      ...(result.studySources.length ? { studySources: result.studySources } : {}),
     };
   }
 }

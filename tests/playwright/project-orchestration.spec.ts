@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 
-test("BEEMAX queues a project and Mission Control reports missing execution services",async({page,request,baseURL})=>{
+test("BEEMAX preserves the created project when execution services block startup",async({page,request,baseURL})=>{
   const registrations=[["research-icv","research"],["analysis-icv","analysis"],["writer-icv","writing"],["review-icv","review"]] as const;
   for(const [id,role] of registrations) {
     const existing=await request.get(`/api/registry/icvs/${id}`,{headers:{Authorization:"Bearer dev-bypass"}});
@@ -19,10 +19,11 @@ test("BEEMAX queues a project and Mission Control reports missing execution serv
   await page.goto(new URL("/portal/bemax",baseURL).toString());
   await page.getByLabel("Ask BEEMAX").fill(`Create MAX-GAMES project: ${name}`);
   await page.getByRole("button",{name:"Send"}).click();
-  await page.getByRole("region",{name:"Confirm project"}).getByRole("button",{name:"Create project"}).click();
-  await expect(page.getByText(/Execution has not started/).first()).toBeVisible();
-  await page.getByRole("link",{name:"View projects in Mission Control"}).click();
-  await page.getByRole("button",{name,exact:true}).click();
+  await page.getByRole("region",{name:"Confirm project"}).getByRole("button",{name:"Create and start project",exact:true}).click();
+  await expect(page.getByRole("alert").filter({hasText:"Research source service is not configured"})).toContainText("was created");
+  const link = page.getByRole("link",{name:"View project in Mission Control"});
+  await expect(link).toHaveAttribute("href", /\?project=[a-z0-9-]+#projects/);
+  await link.click();
   await expect(page.getByRole("heading",{name:`${name} · queued`})).toBeVisible();
   await page.getByRole("button",{name:"Start project"}).click();
   await expect(page.getByRole("alert").filter({hasText:"Research source service is not configured"})).toBeVisible();

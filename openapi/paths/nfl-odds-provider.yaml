@@ -1,0 +1,53 @@
+provider:
+  get:
+    operationId: getNflOddsProvider
+    summary: Read automatically captured NFL scores and odds snapshots
+    description: Staff-only provider snapshots. Odds can be stale and completed scores are provider-reported, not independently verified.
+    tags: [Sports]
+    x-implementation-status: implemented
+    x-required-role: Staff
+    responses:
+      '200':
+        description: Provider configuration status and latest observations.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [configured, sourceUrl, last, observations]
+              properties:
+                configured: { type: boolean }
+                sourceUrl: { type: string, format: uri }
+                last:
+                  type: [object, 'null']
+                  properties:
+                    attemptedAt: { type: string, format: date-time }
+                    finishedAt: { type: [string, 'null'], format: date-time }
+                    error: { type: [string, 'null'] }
+                observations:
+                  type: array
+                  items:
+                    type: object
+                    required: [kind, observedAt, event]
+                    properties:
+                      kind: { type: string, enum: [odds, score] }
+                      observedAt: { type: string, format: date-time }
+                      event:
+                        type: object
+                        required: [id, homeTeam, awayTeam, commenceTime]
+                        properties:
+                          id: { type: string }
+                          homeTeam: { type: string }
+                          awayTeam: { type: string }
+                          commenceTime: { type: string, format: date-time }
+                          bookmaker: { type: string }
+                          marketUpdatedAt: { type: string, format: date-time }
+                          homeLine: { type: number }
+                          homePrice: { type: integer }
+                          awayLine: { type: number }
+                          awayPrice: { type: integer }
+                          completed: { type: boolean }
+                          homeScore: { type: [integer, 'null'], minimum: 0 }
+                          awayScore: { type: [integer, 'null'], minimum: 0 }
+                          sourceUpdatedAt: { type: string, format: date-time }
+      '401': { $ref: ../openapi.yaml#/components/responses/Unauthorized }
+      '403': { description: Origin or access is not allowed. }

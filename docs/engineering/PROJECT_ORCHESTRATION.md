@@ -20,7 +20,13 @@ Mission Control creates a four-step research, analysis, writing and review plan 
 
 For MAX-GAMES it also offers an eight-step planning project: intake, market evidence assessment, requirements, experience design, architecture, implementation plan, quality and compliance plan, and review. Market assessment must identify missing evidence; it is not proof of market validation.
 
-<!-- /coderabbit-ai-generated:v1 --> These are drafts from the existing analysis, writing and review ICVs, not game-building or compliance executors; each output needs Governor review. BEEMAX can queue the four-step plan after confirmation for an explicit command such as `Create MAX-GAMES project: Project Atlas`; execution starts separately in Mission Control. The API also accepts other explicit acyclic graphs. The system does not automatically decompose arbitrary goals or build a complete product.
+<!-- /coderabbit-ai-generated:v1 --> These are drafts from the existing analysis, writing and review ICVs, not game-building or compliance executors; each output needs Governor review. <!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d258d5de7a89ea2f91c221ce2fd87c046770c30055bbef1ee1e49bb205c6a377 -->
+
+BEEMAX accepts explicit project requests such as `Create MAX-GAMES project: Project Atlas`. After previewing the plan, a Governor can queue it with **Create project** or ask Portal to start it with **Create and start project**. A failed or uncertain start leaves the already created project available through its Mission Control link. The link opens the exact project and its review controls. Existing service, lifecycle, session and review requirements apply to both start paths.
+
+<!-- /coderabbit-ai-generated:v1 --> The API also accepts other explicit acyclic graphs. The system does not automatically decompose arbitrary goals or build a complete product.
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -36,7 +42,25 @@ A Governor may send an owned, completed and approved MAX-GAMES project to Produc
 
 The project review remains a review of project outputs. The submitted brief is the product's scope; the handoff does not prove that the generated work satisfies it, create a game, or grant publication approval. Factory Build, QA and Package still need a trusted executor and real evidence. Publishing still needs the existing release approval and configured publisher. Migration 0040 adds the link and refuses rollback while handoffs remain.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1977da620d6ce7a6e2057bcbcfdb0571685756cf6aaa3a7df2f358b92e6fc1a0 -->
+
+## MAX-Institute investigations
+
+Choose MAX-INSTITUTE in Mission Control, or use the explicit BEEMAX command `Create MAX-INSTITUTE project: <objective>` and confirm it. The project is queued; starting is a separate Governor action. Its five steps collect sources, draft definitions and assumptions, assess the proposed mapping, draft a falsifiable test, and review the evidence and limitations. <!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:5637cae755b251ad9f9b25128c19c7da66a44771ce5d2ba1a285367e88d63eef -->
+
+Each later step receives only its immediately preceding reviewed result. Original sources and other earlier results remain available in the project for the Governor to inspect; later model drafts may omit them.
+
+<!-- /coderabbit-ai-generated:v1 --> These steps use the existing research, analysis, writing and review ICVs; the outputs require human review and do not establish that a mathematical mapping or scientific claim is valid.
+
+Projects require registered ICVs to be created and active ICVs, a configured research source and a project executor to start. The production gates and account cost review remain in force. Local synthetic tests do not demonstrate a live source or inference service.
+
 ## Required services
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

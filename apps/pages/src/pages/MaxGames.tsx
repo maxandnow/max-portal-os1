@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useGovernor } from "../layouts/GovernorLayout";
 import "./max-games.css";
 import ProofWorldPanel from "../components/proof-world/ProofWorldPanel";
+import { BeaconRun } from "../components/max-games/BeaconRun";
 
 export default function MaxGames() {
   const { role } = useGovernor();
@@ -28,8 +29,9 @@ export default function MaxGames() {
           <span className="max-games__eyebrow">EXPLORE TODAY</span>
           <h2 id="games-now-title">Create and explore.</h2>
         </div>
-        <p>Plan games and apps, then explore the tools available today. The first playable game is still to be built.</p>
+        <p>Play a small game prototype and explore the creation tools available today.</p>
       </section>
+      <BeaconRun />
       <div className="max-games__grid">
         <article className="max-games__card">
           <span className="max-games__card-label">01 / BUILD</span>
@@ -63,8 +65,8 @@ export default function MaxGames() {
         {role === "Governor" && <Link to="/portal/mission-control">Open Mission Control <span aria-hidden="true">↗</span></Link>}
       </section>
       <section className="max-games__next" aria-labelledby="games-next-title">
-        <div><span className="max-games__eyebrow">IN DEVELOPMENT</span><h2 id="games-next-title">The first playable</h2></div>
-        <p>Build an interactive game-engine experience with suitable assets and controls, connected to the MAX ecosystem.</p>
+        <div><span className="max-games__eyebrow">IN DEVELOPMENT</span><h2 id="games-next-title">Beyond the prototype</h2></div>
+        <p>Build a fuller game experience with suitable assets and controls, connected to the MAX ecosystem.</p>
         <Link to="/portal/divisions/max-games">Open division centre <span aria-hidden="true">↗</span></Link>
       </section>
     </section>

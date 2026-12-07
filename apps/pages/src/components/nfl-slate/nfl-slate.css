@@ -1,0 +1,19 @@
+.nfl-slate { margin: 20px 0; }
+.nfl-slate p, .nfl-slate li { color: #526074; line-height: 1.5; }
+.nfl-slate table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.nfl-slate th, .nfl-slate td { padding: 10px; text-align: left; border-bottom: 1px solid #e3eaf0; white-space: nowrap; }
+.nfl-slate__note { font-size: 12px; }
+.nfl-slate__cards details { border-top: 1px solid #e3eaf0; padding: 10px 0; }
+.nfl-slate__cards summary { cursor: pointer; font-weight: 600; }
+.nfl-slate__cards dl { display: grid; grid-template-columns: minmax(150px, 210px) 1fr; gap: 7px 14px; font-size: 13px; }
+.nfl-slate__cards dt { color: #526074; }
+.nfl-slate__cards dd { margin: 0; }
+@media (max-width: 560px) { .nfl-slate__cards dl { grid-template-columns: 1fr; gap: 3px; } .nfl-slate__cards dd { margin-bottom: 8px; } }
+.nfl-slate__ledger { margin: 20px 0; border-top: 1px solid #e3eaf0; padding-top: 16px; }
+.nfl-slate__ledger-entry { margin: 12px 0; border: 1px solid #dce3ec; border-radius: 8px; padding: 14px; }
+.nfl-slate__ledger-entry h4 { margin: 0; }
+.nfl-slate__ledger-entry p { overflow-wrap: anywhere; }
+.nfl-slate__settlement-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
+.nfl-slate__settlement-fields label, .nfl-slate__verify label { display: grid; gap: 5px; font-size: 13px; }
+.nfl-slate__settlement-fields input, .nfl-slate__verify input { width: 100%; padding: 8px; border: 1px solid #cbd8e3; border-radius: 5px; }
+.nfl-slate__verify { margin-top: 16px; }

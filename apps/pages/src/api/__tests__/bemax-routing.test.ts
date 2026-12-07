@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseIntent } from "../../bemax/routing/intent-parser";
+import { isUmbrellaQuestion, parseIntent } from "../../bemax/routing/intent-parser";
 import { PortalRegistry } from "../../bemax/routing/registry";
 import { projectCommand } from "../../bemax/routing/project-command";
 import { researchExecutionCommand, researchWorkflowCommand } from "../../bemax/routing/research-command";
+import { resolveWorkspaceGuide } from "../../bemax/manual/workspace-directory";
 
 describe("BEEMAX intent routing", () => {
   it.each(["Forecast Revenue", "Future Marketplace Growth", "Run Projection", "Simulate scenario"])('%s becomes a MAX-SIM intent', (query) => {
@@ -71,6 +72,45 @@ it.each([
 it("requires an explicit domain project command",()=>{
   expect(projectCommand('Create MAX-GAMES project: Project Atlas')).toEqual({name:"Project Atlas",module:"max-games"});
   expect(projectCommand('Create a MAX-SPORTS project: "Research regulations"')).toEqual({name:"Research regulations",module:"max-sport"});
+  expect(projectCommand('Create MAX-INSTITUTE project: MAX-Rosetta mapping')).toEqual({name:"MAX-Rosetta mapping",module:"max-institute"});
+  expect(projectCommand('Do not create MAX-INSTITUTE project: MAX-Rosetta mapping')).toBeNull();
   expect(projectCommand('Do not create MAX-GAMES project: Atlas')).toBeNull();
   expect(projectCommand('Create a project: Atlas')).toBeNull();
+});
+
+it.each([
+  ["SHOW ME UMBRELLA/", "ecosystem", "/portal/ecosystem"],
+  ["MAX-SPORTS", "max-sports", "/portal/domains/max-sports"],
+  ["Open MAX Architecture", "architect", "/beemax/architect"],
+  ["ICV Universe", "architect", "/beemax/architect"],
+  ["MAX Universe", "universe", "/beemax/universe"],
+] as const)("routes %s without sending it to the model", (prompt, target, path) => {
+  expect(parseIntent(prompt)).toMatchObject({ type: "navigate", target });
+  expect(PortalRegistry[target].path).toBe(path);
+});
+
+it.each(["What is an umbrella?", "Do not show me Umbrella", "Show me Umbrella sales figures"])(
+  "does not use an ecosystem shortcut for %s",
+  (prompt) => expect(parseIntent(prompt).type).toBe("query"),
+);
+
+it("distinguishes the Umbrella governance layer from a generic umbrella question", () => {
+  expect(isUmbrellaQuestion("What is Umbrella?")).toBe(true);
+  expect(isUmbrellaQuestion("Tell me about the MAX Umbrella.")).toBe(true);
+  expect(isUmbrellaQuestion("What is an umbrella?")).toBe(false);
+});
+
+it("opens the Portal directory from a request to show pages and dashboards", () => {
+  expect(parseIntent("BEEMAX, show me all pages and dashboard panels")).toMatchObject({ type: "navigate", target: "page-directory" });
+  expect(parseIntent("Don't show me all dashboard panels").type).toBe("query");
+  expect(PortalRegistry["page-directory"].path).toBe("/portal/ecosystem#max-operations");
+});
+
+it("explains known workspaces while respecting Governor visibility and leaving commands alone", () => {
+  const guide = resolveWorkspaceGuide("What does Mission Control do?", true);
+  expect(guide?.to).toBe("/portal/mission-control");
+  expect(resolveWorkspaceGuide("How do I use it?", false, guide)).toBeUndefined();
+  expect(resolveWorkspaceGuide("What does Mission Control do?", false)).toBeUndefined();
+  expect(resolveWorkspaceGuide("Open Mission Control", true)).toBeUndefined();
+  expect(resolveWorkspaceGuide("What is Node Health?", true)?.to).toBe("/portal/dashboard");
 });

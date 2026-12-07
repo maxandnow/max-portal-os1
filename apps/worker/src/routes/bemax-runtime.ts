@@ -96,7 +96,7 @@ export async function handleBemaxChat(request: Request, env: Env): Promise<Respo
     // Existing graph records are durable; generated link candidates are intentionally omitted here because
     // addNode assigns canonical persisted IDs distinct from the consolidator's temporary candidate IDs.
     await conversationRepository.append({ conversationId: conversation.id, ownerId: identity.id, role: "assistant",
-      content: result.response, metadata: { confidence: result.confidence, memoriesUsed: result.memoriesUsed, ...(webSources.length ? { webSources } : {}) } });
+      content: result.response, metadata: { confidence: result.confidence, memoriesUsed: result.memoriesUsed, ...(webSources.length ? { webSources } : {}), ...(result.studySources?.length ? { studySources: result.studySources } : {}) } });
     return json(body.webSearch === true ? { ...result, webSources } : result);
   } catch (error) {
     const message = error instanceof Error ? error.message : "BEMAX request failed";

@@ -1,0 +1,8 @@
+.video-player { margin: 20px 0; }
+.video-player h2 { margin: 0 0 8px; }
+.video-player p { line-height: 1.5; }
+.video-player form { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
+.video-player label { display: grid; gap: 6px; flex: 1 1 300px; }
+.video-player input { width: 100%; padding: 10px; border: 1px solid #cbd8e3; border-radius: 5px; }
+.video-player__screen { display: block; width: 100%; max-width: 960px; aspect-ratio: 16 / 9; border: 0; background: #10151a; }
+.video-player__note { color: #526074; font-size: 12px; }

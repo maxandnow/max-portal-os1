@@ -8,6 +8,8 @@ export type PortalTarget =
   | "forecasting"
   | "runtime"
   | "ecosystem"
+  | "page-directory"
+  | "universe"
   | "institute"
   | "portfolio"
   | "max-sim"

@@ -4,6 +4,10 @@ import { lazy, Suspense } from "react";
 import { useGovernor } from "../layouts/GovernorLayout";
 import { SportsFormLab } from "../components/sports-form/SportsFormLab";
 import { SportsObservations } from "../components/sports-observations/SportsObservations";
+import { VideoPlayer } from "../components/video/VideoPlayer";
+import { NflFlowLab } from "../components/nfl-flow/NflFlowLab";
+import { NflCalibrationLab } from "../components/nfl-calibration/NflCalibrationLab";
+import { NflSlate } from "../components/nfl-slate/NflSlate";
 import "./max-sports.css";
 
 const SportsReplay = lazy(() => import("../components/sports-replay/SportsReplay"));
@@ -29,6 +33,10 @@ export default function MaxSports() {
         <div className="max-sports__mark" aria-hidden="true"><span>MAX</span><small>SPORTS</small></div>
       </section>
       <p className="max-sports__notice">The play is synthetic. Scenario comparisons use your assumptions and are not live predictions.</p>
+      <NflSlate />
+      <VideoPlayer />
+      <NflFlowLab />
+      <NflCalibrationLab />
       <SportsObservations />
       <SportsFormLab />
       <div id="sports-play" className="max-sports__section"><Suspense fallback={<p>Loading play lab…</p>}><SportsReplay /></Suspense></div>

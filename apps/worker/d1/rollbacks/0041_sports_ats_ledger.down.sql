@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS _rollback_guard (ok INTEGER NOT NULL CHECK(ok=1));
+DELETE FROM _rollback_guard;
+INSERT INTO _rollback_guard SELECT CASE WHEN (SELECT COUNT(*) FROM sports_ats_predictions)=0 AND (SELECT COUNT(*) FROM sports_ats_settlements)=0 THEN 1 ELSE 0 END;
+DROP TABLE _rollback_guard;
+DROP TRIGGER sports_ats_settlements_no_delete;
+DROP TRIGGER sports_ats_settlements_no_update;
+DROP TRIGGER sports_ats_settlements_order;
+DROP TRIGGER sports_ats_predictions_no_delete;
+DROP TRIGGER sports_ats_predictions_no_update;
+DROP TRIGGER sports_ats_predictions_chain;
+DROP TABLE sports_ats_settlements;
+DROP TABLE sports_ats_predictions;
+DELETE FROM d1_migrations WHERE name='0041_sports_ats_ledger.sql';

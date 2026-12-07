@@ -1,0 +1,41 @@
+import { readFileSync } from "node:fs";
+import { expect, test } from "./fixtures";
+
+test("plays a direct video and HLS stream, and opens YouTube on both Portal and BEEMAX", async ({ page, baseURL }) => {
+  await page.route("https://media.example.test/**", async (route) => {
+    const file = new URL(route.request().url()).pathname.split("/").at(-1)!;
+    const types: Record<string, string> = { "sample.mp4": "video/mp4", "sample.m3u8": "application/vnd.apple.mpegurl", "segment000.ts": "video/mp2t" };
+    if (!types[file]) return route.fulfill({ status: 404 });
+    return route.fulfill({ contentType: types[file], headers: { "Access-Control-Allow-Origin": "*" }, body: readFileSync(`tests/fixtures/video/${file}`) });
+  });
+  await page.route("https://www.youtube-nocookie.com/**", (route) => route.fulfill({ body: "Synthetic embedded video" }));
+  await page.goto(new URL("/portal/domains/max-sports", baseURL).toString());
+  const player = page.getByRole("region", { name: "Video link player" });
+  const input = player.getByLabel("Video URL");
+  await input.fill("https://media.example.test/sample.mp4");
+  await player.getByRole("button", { name: "Open video" }).click();
+  const video = player.getByLabel("Video player");
+  await expect.poll(() => video.evaluate((node: HTMLVideoElement) => node.readyState)).toBeGreaterThan(0);
+  await video.evaluate(async (node: HTMLVideoElement) => { node.muted = true; await node.play(); });
+  await expect.poll(() => video.evaluate((node: HTMLVideoElement) => node.currentTime)).toBeGreaterThan(0);
+  await input.fill("https://media.example.test/sample.m3u8");
+  await player.getByRole("button", { name: "Open video" }).click();
+  await expect.poll(() => video.evaluate((node: HTMLVideoElement) => node.readyState)).toBeGreaterThan(0);
+  await video.evaluate(async (node: HTMLVideoElement) => { node.muted = true; await node.play(); });
+  await expect.poll(() => video.evaluate((node: HTMLVideoElement) => node.currentTime)).toBeGreaterThan(0);
+  await input.fill("https://www.youtube.com/watch?v=abcdefghijk");
+  await player.getByRole("button", { name: "Open video" }).click();
+  await expect(player.getByTitle("YouTube video player")).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/abcdefghijk");
+  await expect(player.getByRole("link", { name: /Open original link/ })).toHaveAttribute("href", "https://www.youtube.com/watch?v=abcdefghijk");
+  await player.getByRole("button", { name: "Close video" }).click();
+  await expect(player.getByTitle("YouTube video player")).toHaveCount(0);
+  await page.goto(new URL("/portal/bemax", baseURL).toString());
+  const hud = page.getByRole("region", { name: "BEEMAX command surface" });
+  await hud.getByRole("button", { name: "Open video player" }).click();
+  const embeddedPlayer = hud.getByRole("region", { name: "Video link player" });
+  await embeddedPlayer.getByLabel("Video URL").fill("https://youtu.be/abcdefghijk");
+  await embeddedPlayer.getByRole("button", { name: "Open video" }).click();
+  await expect(embeddedPlayer.getByTitle("YouTube video player")).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/abcdefghijk");
+  await hud.getByRole("button", { name: "Close video player" }).click();
+  await expect(embeddedPlayer).toHaveCount(0);
+});

@@ -11,4 +11,5 @@ export interface BemaxResponse {
   /** Newly extracted candidate IDs. Candidates are not persisted by this runtime alone. */
   memoriesCreated?: string[];
   webSources?: import("../web/search.js").WebSource[];
+  studySources?: import("../knowledge/nfl-foundations.js").StudySource[];
 }

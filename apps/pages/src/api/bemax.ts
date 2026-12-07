@@ -1,10 +1,11 @@
 import { api, apiWithRetry } from "./client";
 
 export interface BemaxConversation { id: string; title: string; createdAt: string; updatedAt: string; }
-export interface BemaxConversationMessage { id: string; conversationId: string; role: "system" | "user" | "assistant"; content: string; createdAt: string; metadata?: { confidence?: number; webSources?: WebSource[] }; }
+export interface BemaxConversationMessage { id: string; conversationId: string; role: "system" | "user" | "assistant"; content: string; createdAt: string; metadata?: { confidence?: number; webSources?: WebSource[]; studySources?: StudySource[] }; }
+export interface StudySource { id: string; title: string; url: string; edition: string; reviewedAt: string; }
 export interface WebSource { id: string; title: string; url: string; snippet: string; pageStatus?: "read" | "unavailable" | "not_attempted"; pageText?: string; truncated?: boolean;
   contentSha256?: string; fetchedAt?: string; contentWarning?: "instruction-like content omitted"; }
-export interface BemaxChatResponse { response: string; memoriesUsed: string[]; confidence: number; memoriesCreated?: string[]; webSources?: WebSource[]; }
+export interface BemaxChatResponse { response: string; memoriesUsed: string[]; confidence: number; memoriesCreated?: string[]; webSources?: WebSource[]; studySources?: StudySource[]; }
 export interface BemaxMemory { id: string; label: string; content: string; confidence: number; type: string; }
 export interface BemaxToolResult { success: boolean; output: unknown; }
 

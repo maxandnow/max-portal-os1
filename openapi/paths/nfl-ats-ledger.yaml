@@ -1,0 +1,216 @@
+# coderabbit-ai-generated:v1
+ledger:
+  get:
+    operationId: listNflAtsLedger
+    summary: List the staff member's recorded ATS predictions
+    description: Returns at most 50 owner-scoped predictions with their latest manually reported settlement. The next cursor is the ID of the last returned record.
+    tags: [Sports]
+    x-implementation-status: implemented
+    x-required-role: Staff
+    parameters:
+      - in: query
+        name: cursor
+        required: false
+        schema: { type: string, format: uuid }
+    responses:
+      '200':
+        description: Owner-scoped ledger page.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [entries, nextCursor]
+              properties:
+                entries:
+                  type: array
+                  maxItems: 50
+                  items:
+                    type: object
+                    required: [prediction, settlement]
+                    properties:
+                      prediction: { $ref: ../schemas/nfl-ats-ledger.yaml#/Prediction }
+                      settlement:
+                        oneOf:
+                          - { $ref: ../schemas/nfl-ats-ledger.yaml#/Settlement }
+                          - { type: 'null' }
+                nextCursor: { type: [string, 'null'] }
+      '400': { description: Invalid cursor. }
+      '401': { $ref: ../openapi.yaml#/components/responses/Unauthorized }
+      '403': { description: Origin or access denied. }
+verify:
+  get:
+    operationId: verifyNflAtsLedger
+    summary: Verify the owner's ATS prediction hash chain
+    description: An independently retained head hash is required to detect truncation or a complete rewrite. Settlement events are not included in the prediction chain.
+    tags: [Sports]
+    x-implementation-status: implemented
+    x-required-role: Staff
+    parameters:
+      - in: query
+        name: head
+        required: false
+        schema: { type: string, pattern: '^[a-f0-9]{64}$' }
+    responses:
+      '200':
+        description: Chain verification result.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [valid, anchored, count, head]
+              properties:
+                valid: { type: boolean }
+                anchored: { type: boolean }
+                count: { type: integer, minimum: 0 }
+                head: { type: [string, 'null'] }
+      '400': { description: Invalid head hash. }
+      '401': { $ref: ../openapi.yaml#/components/responses/Unauthorized }
+      '403': { description: Origin or access denied. }
+      '413': { description: Verification limit exceeded. }
+predictions:
+  post:
+    operationId: recordNflAtsPrediction
+    summary: Record a source-matched pregame experimental ATS pick
+    description: Re-fetches the source, checks the displayed selection and file timestamp, and records only before scheduled kickoff. The source's individual quote time is not independently verified.
+    tags: [Sports]
+    x-implementation-status: implemented
+    x-required-role: Governor
+    x-contract-test:
+      path: /sports/nfl/ledger/predictions
+      status: 400
+      body: {}
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [gameId, team, line, confidence, units, model, sourceUpdatedAt]
+            properties:
+              gameId: { type: string, maxLength: 80 }
+              team: { type: string }
+              line: { type: number }
+              confidence: { type: number, minimum: 0, maximum: 1, description: User-supplied assessment; not a model-calibrated probability. }
+              units: { type: number, exclusiveMinimum: 0, maximum: 100 }
+              model: { type: string }
+              sourceUpdatedAt: { type: string, format: date-time }
+          example: { gameId: '2026_13_AAA_BBB', team: AAA, line: 3, confidence: 0.6, units: 1, model: 'nfl-elo-margin-baseline@0.1.0', sourceUpdatedAt: '2026-12-06T17:45:00.000Z' }
+    responses:
+      '200': { description: Matching request replayed. }
+      '201':
+        description: Prediction recorded.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [prediction, replayed]
+              properties:
+                prediction: { $ref: ../schemas/nfl-ats-ledger.yaml#/Prediction }
+                replayed: { type: boolean }
+      '400':
+        description: Invalid input.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [error]
+              properties:
+                error: { type: string }
+      '401': { $ref: ../openapi.yaml#/components/responses/Unauthorized }
+      '403': { $ref: ../openapi.yaml#/components/responses/Forbidden }
+      '409': { description: 'Source, kickoff, chain or duplicate conflict.' }
+      '503': { description: Source or ledger unavailable. }
+settle:
+  parameters:
+    - in: path
+      name: predictionId
+      required: true
+      schema: { type: string, format: uuid }
+  post:
+    operationId: settleNflAtsPrediction
+    summary: Append a manually sourced score settlement or correction
+    description: Score, closing line and game-end claims are user supplied and not independently verified. The closing line is signed for the selected team. A correction names the latest settlement and a reason; prior events remain.
+    tags: [Sports]
+    x-implementation-status: implemented
+    x-required-role: Governor
+    x-contract-test:
+      path: /sports/nfl/ledger/predictions/00000000-0000-4000-8000-000000000000/settle
+      status: 400
+      body: {}
+    parameters:
+      - $ref: ../openapi.yaml#/components/parameters/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [homeScore, awayScore, closingLine, closingLineSourceUrl, gameEndedAt, sourceUrl]
+            properties:
+              homeScore: { type: integer, minimum: 0, maximum: 999 }
+              awayScore: { type: integer, minimum: 0, maximum: 999 }
+              closingLine: { type: number, minimum: -100, maximum: 100 }
+              closingLineSourceUrl: { type: string, format: uri }
+              gameEndedAt: { type: string, format: date-time }
+              sourceUrl: { type: string, format: uri }
+              supersedesId: { type: string, format: uuid }
+              correctionReason: { type: string, minLength: 1, maxLength: 500 }
+          example: { homeScore: 24, awayScore: 21, closingLine: -3.5, closingLineSourceUrl: 'https://example.org/closing-line', gameEndedAt: '2026-12-07T00:00:00.000Z', sourceUrl: 'https://example.org/final-score' }
+    responses:
+      '200': { description: Matching request replayed. }
+      '201':
+        description: Settlement event appended.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [settlement, replayed]
+              properties:
+                settlement: { $ref: ../schemas/nfl-ats-ledger.yaml#/Settlement }
+                replayed: { type: boolean }
+      '400':
+        description: Invalid input or timing.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [error]
+              properties:
+                error: { type: string }
+      '401': { $ref: ../openapi.yaml#/components/responses/Unauthorized }
+      '403': { $ref: ../openapi.yaml#/components/responses/Forbidden }
+      '404': { description: Prediction not found for owner. }
+      '409': { description: Conflict or correction limit reached. }
+      '503': { description: Ledger unavailable. }
+settlements:
+  parameters:
+    - in: path
+      name: predictionId
+      required: true
+      schema: { type: string, format: uuid }
+  get:
+    operationId: listNflAtsSettlementHistory
+    summary: List an owner's settlement and correction events
+    tags: [Sports]
+    x-implementation-status: implemented
+    x-required-role: Staff
+    responses:
+      '200':
+        description: Settlement events in revision order.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [events]
+              properties:
+                events:
+                  type: array
+                  maxItems: 100
+                  items: { $ref: ../schemas/nfl-ats-ledger.yaml#/Settlement }
+      '401': { $ref: ../openapi.yaml#/components/responses/Unauthorized }
+      '403': { description: Origin or access denied. }
+      '404': { description: Prediction not found for owner. }

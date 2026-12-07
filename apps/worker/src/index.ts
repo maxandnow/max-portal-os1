@@ -20,6 +20,8 @@ import { bemaxApi, compatibilityApi } from "./bemax.js";
 import { bemaxConsoleApi } from "./routes/bemax-console.js";
 import { createEdgeRuntime } from "./runtime.js";
 import { streamTokenApi } from "./stream.js";
+import { runNflAutomation } from "./nfl-auto-ledger.js";
+import { runOddsProvider } from "./nfl-odds-provider.js";
 import type { Env } from "./types.js";
 export { ProductFactoryActor } from "./factory.js";
 export { MicrokernelProcessActor } from "./kernel.js";
@@ -39,8 +41,17 @@ async function withAuthorizationCode(request: Request, response: Response): Prom
 }
 
 export default {
-  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+  async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     env = withEmbeddedProjectICV(withEmbeddedResearchSource(env), ctx);
+    const scheduledMinute = Math.floor(event.scheduledTime / 60_000);
+    if (env.NFL_AUTO_LEDGER_ENABLED === "true" && scheduledMinute % 10 === 0) {
+      ctx.waitUntil((async () => {
+        // On shared ticks, finish the provider attempt before the ledger reads its observations.
+        if (scheduledMinute % 360 === 330)
+          await runOddsProvider(env).catch(() => console.error("NFL provider update failed"));
+        await runNflAutomation(env);
+      })().catch(() => console.error("NFL automatic ledger update failed")));
+    }
     ctx.waitUntil(env.DB.batch([
       env.DB.prepare("DELETE FROM staff_login_attempts WHERE created_at<?").bind(Date.now() - 86400000),
       env.DB.prepare("UPDATE staff_refresh_rotations SET encrypted_response='' WHERE encrypted_response!='' AND token_hash IN (SELECT token_hash FROM staff_refresh_tokens WHERE expires_at<=?)").bind(Date.now()),

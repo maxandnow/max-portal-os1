@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { cancelProject, createGamesProject, createProject, getProject, handoffProjectToFactory, listProjects, retryProjectStep, reviewProject, startProject } from "../../../api/projects";
 import { AsyncState } from "../../../components/AsyncState";
 import { useApi } from "../../../hooks/useApi";
@@ -9,7 +9,19 @@ export function ProjectPanel() {
   const [cursors,setCursors] = useState<(string|null)[]>([null]);
   const loadList = useCallback((signal:AbortSignal) => listProjects(cursors[cursors.length-1]!,signal),[cursors]);
   const list = useApi(loadList,10000);
-  const [selected,setSelected] = useState("");
+  const [search, setSearch] = useSearchParams();
+  const { hash } = useLocation();
+  const requestedProject = search.get("project") ?? "";
+  const selected = /^[A-Za-z0-9_-]{1,120}$/.test(requestedProject) ? requestedProject : "";
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (selected && hash === "#projects") panel.current?.scrollIntoView({ block: "start" });
+  }, [selected, hash]);
+  const setSelected = (id: string) => setSearch((current) => {
+    const next = new URLSearchParams(current);
+    next.set("project", id);
+    return next;
+  }, { replace: true, preventScrollReset: true });
   const load = useCallback((signal:AbortSignal) => selected ? getProject(selected,signal) : Promise.resolve(null),[selected]);
   const detail = useApi(load,10000);
   const [name,setName] = useState("");
@@ -32,11 +44,12 @@ export function ProjectPanel() {
     if (!name.trim()) return;
     await perform(async()=>{ const created=gamesPlan ? await createGamesProject(name.trim(),createKey.current) : await createProject(name.trim(),module,createKey.current);setSelected(created.id);setFactoryName(created.name.slice(0,120));setFactoryBrief("");handoffKey.current=crypto.randomUUID();createKey.current=crypto.randomUUID();setName(""); });
   }
-  return <section className="panel"><h2>Projects</h2>
+  return <section className="panel" id="projects" ref={panel}><h2>Projects</h2>
     <p>Coordinate research, analysis, writing and review as separate ICV steps. Each result needs Governor review before dependent work starts.</p>
-    <label>Domain <select value={module} onChange={(e)=>{setModule(e.target.value);createKey.current=crypto.randomUUID();}}><option value="max-sport">MAX-SPORT</option><option value="max-games">MAX-GAMES</option><option value="max-media">MAX-MEDIA</option></select></label>{" "}
+    <label>Domain <select value={module} onChange={(e)=>{setModule(e.target.value);createKey.current=crypto.randomUUID();}}><option value="max-sport">MAX-SPORT</option><option value="max-games">MAX-GAMES</option><option value="max-media">MAX-MEDIA</option><option value="max-institute">MAX-INSTITUTE</option></select></label>{" "}
     <label>Project objective <input maxLength={150} value={name} onChange={(e)=>{setName(e.target.value);createKey.current=crypto.randomUUID();}} /></label>{" "}
     <button disabled={busy || !name.trim()} onClick={()=>void create()}>Create project</button>
+    {module === "max-institute" && <p>Investigate a claim with source research, definitions, mapping, a proposed test and review. Every step requires Governor review; a configured research source and ICV executor are needed to start.</p>}
     {module === "max-games" && <><button disabled={busy || !name.trim()} onClick={()=>void create(true)}>Create game planning project</button><p>Draft intake, market evidence assessment, requirements, design, architecture, build and test plans, then review. Uses existing analysis, writing and review ICVs; it does not build a game.</p></>}
     <AsyncState {...list} retry={list.reload} />
     {list.data && (list.data.items.length ? <ul>{list.data.items.map((project)=><li key={project.id}><button onClick={()=>{setSelected(project.id);setReason("");setFactoryName(project.name.slice(0,120));setFactoryBrief("");handoffKey.current=crypto.randomUUID();actionKey.current=crypto.randomUUID();}}>{project.name}</button> · {project.status}</li>)}</ul> : <p>No projects recorded.</p>)}

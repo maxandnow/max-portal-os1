@@ -10,6 +10,10 @@ import { projectsApi } from "./projects.js";
 import { researchRuntimeApi } from "./research-runtime.js";
 import { maxSimApi } from "../max-sim.js";
 import { sportsObservationsApi } from "../sports-observations.js";
+import { nflSlateApi } from "../nfl-slate.js";
+import { nflAtsLedgerApi } from "../nfl-ats-ledger.js";
+import { nflAutoLedgerApi } from "../nfl-auto-ledger.js";
+import { oddsProviderApi } from "../nfl-odds-provider.js";
 import { proofWorldsApi } from "../proof-worlds.js";
 import type { Env } from "../types";
 
@@ -26,6 +30,14 @@ export async function routeApi(request: Request, env: Env, ctx: ExecutionContext
   const path = new URL(request.url).pathname;
   const proofWorld = await proofWorldsApi(request, env);
   if (proofWorld) return proofWorld;
+  const oddsProvider = await oddsProviderApi(request, env);
+  if (oddsProvider) return oddsProvider;
+  const autoLedger = await nflAutoLedgerApi(request, env);
+  if (autoLedger) return autoLedger;
+  const atsLedger = await nflAtsLedgerApi(request, env);
+  if (atsLedger) return atsLedger;
+  const nflSlate = await nflSlateApi(request, env);
+  if (nflSlate) return nflSlate;
   const sportsObservations = await sportsObservationsApi(request, env);
   if (sportsObservations) return sportsObservations;
   const simulation = await maxSimApi(request, env);

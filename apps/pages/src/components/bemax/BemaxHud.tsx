@@ -1,24 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { chatBemax, createConversation, getConversationMessages, listConversations, searchMemory, type BemaxConversation, type BemaxConversationMessage, type BemaxMemory, type WebSource } from "../../api/bemax";
-import { parseIntent } from "../../bemax/routing/intent-parser";
+import { chatBemax, createConversation, getConversationMessages, listConversations, searchMemory, type BemaxConversation, type BemaxConversationMessage, type BemaxMemory, type StudySource, type WebSource } from "../../api/bemax";
+import { isUmbrellaQuestion, parseIntent } from "../../bemax/routing/intent-parser";
 import { routePortalIntent } from "../../bemax/routing/portal-router";
 import { projectCommand } from "../../bemax/routing/project-command";
-import { createProject } from "../../api/projects";
+import { createProject, startProject } from "../../api/projects";
+import { PortalRegistry } from "../../bemax/routing/registry";
 import { researchExecutionCommand, researchWorkflowCommand } from "../../bemax/routing/research-command";
 import { simulationCommand } from "../../bemax/routing/simulation-command";
+import { nflSlateCommand } from "../../bemax/routing/nfl-slate-command";
+import { manualSectionPath, operatingManualPath, resolveManualAnswer, type ManualSection } from "../../bemax/manual/operating-manual";
+import { resolveWorkspaceGuide, workspaceGuidePath, type WorkspaceGuide } from "../../bemax/manual/workspace-directory";
 import { createResearchWorkflow, ensureResearchIcv } from "../../api/workflows";
 import type { ApiError } from "../../api/client";
 import { SportsGameForm } from "./SportsGameForm";
 import { useGovernor } from "../../layouts/GovernorLayout";
 import { BemaxMemoryPanel } from "./BemaxMemoryPanel";
 import { BemaxPromptInput } from "./BemaxPromptInput";
-import { BemaxResponsePanel, BemaxWebSources } from "./BemaxResponsePanel";
+import { BemaxResponsePanel, BemaxStudySources, BemaxWebSources } from "./BemaxResponsePanel";
 import { BemaxToolPanel, type BemaxToolStatus } from "./BemaxToolPanel";
 import { ScenarioLab } from "../max-sim/ScenarioLab";
+import { VideoPlayer } from "../video/VideoPlayer";
+import { NflFlowLab } from "../nfl-flow/NflFlowLab";
+import { NflSlate } from "../nfl-slate/NflSlate";
 import "../max-sim/max-sim.css";
 
-interface ChatMessage { role: "user" | "assistant"; content: string; webSources?: WebSource[]; }
+interface ChatMessage { role: "user" | "assistant"; content: string; manualPath?: string; workspaceGuide?: WorkspaceGuide; webSources?: WebSource[]; studySources?: StudySource[]; }
 function restoreMessages(history: BemaxConversationMessage[]): ChatMessage[] {
   return history.flatMap((message): ChatMessage[] => {
     if (message.role !== "user" && message.role !== "assistant") return [];
@@ -27,7 +34,11 @@ function restoreMessages(history: BemaxConversationMessage[]): ChatMessage[] {
       if (!source || typeof source.id !== "string" || typeof source.title !== "string" || typeof source.snippet !== "string" || typeof source.url !== "string") return false;
       try { const url = new URL(source.url); return url.protocol === "https:" && !url.username && !url.password; } catch { return false; }
     }) : undefined;
-    return [{ role: message.role, content: message.content, webSources }];
+    const studySources = message.role === "assistant" && Array.isArray(message.metadata?.studySources) ? message.metadata.studySources.filter((source) => {
+      if (!source || typeof source.id !== "string" || typeof source.title !== "string" || typeof source.url !== "string" || typeof source.edition !== "string" || typeof source.reviewedAt !== "string") return false;
+      try { const url = new URL(source.url); return url.protocol === "https:" && !url.username && !url.password; } catch { return false; }
+    }) : undefined;
+    return [{ role: message.role, content: message.content, webSources, studySources }];
   });
 }
 
@@ -36,6 +47,16 @@ export function BemaxHud() {
   const { role } = useGovernor();
   const [sportsForm, setSportsForm] = useState(false);
   const [simulationOpen, setSimulationOpen] = useState(false);
+  const [videoOpen, setVideoOpen] = useState(false);
+  const [nflFlowOpen, setNflFlowOpen] = useState(false);
+  const [nflSlateOpen, setNflSlateOpen] = useState(true);
+  const [slateRequest, setSlateRequest] = useState(0);
+  const slatePanel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!slateRequest) return;
+    slatePanel.current?.focus({ preventScroll: true });
+    slatePanel.current?.scrollIntoView({ block: "start" });
+  }, [slateRequest]);
   const [conversationId, setConversationId] = useState("");
   const [conversations, setConversations] = useState<BemaxConversation[]>([]);
   const [conversationBusy, setConversationBusy] = useState(true);
@@ -46,12 +67,15 @@ export function BemaxHud() {
   const [loading, setLoading] = useState(false);
   const [webSearch, setWebSearch] = useState(false);
   const [webSources, setWebSources] = useState<WebSource[]>();
+  const [studySources, setStudySources] = useState<StudySource[]>();
   const [error, setError] = useState("");
   const [memories, setMemories] = useState<BemaxMemory[]>([]);
   const [memoryLoading, setMemoryLoading] = useState(false);
   const [memoryError, setMemoryError] = useState("");
   const [activeTools, setActiveTools] = useState<BemaxToolStatus>("idle");
   const [lastPrompt, setLastPrompt] = useState("");
+  const recentManualSection = useRef<ManualSection | null>(null);
+  const recentWorkspaceGuide = useRef<WorkspaceGuide | undefined>(undefined);
   const [pendingProject, setPendingProject] = useState<{name:string;module:string} | null>(null);
   const [createdProjectId, setCreatedProjectId] = useState("");
   const projectRequestId = useRef("");
@@ -96,8 +120,10 @@ export function BemaxHud() {
       const nextId = id ?? (await createConversation()).id;
       const history = id ? await getConversationMessages(nextId) : [];
       setConversationId(nextId);
+      recentManualSection.current = null;
+      recentWorkspaceGuide.current = undefined;
       setMessages(restoreMessages(history));
-      setResponse(""); setConfidence(undefined); setWebSources(undefined); setMemories([]); setMemoryError("");
+      setResponse(""); setConfidence(undefined); setWebSources(undefined); setStudySources(undefined); setMemories([]); setMemoryError("");
       setPendingResearch(null); setPendingProject(null); setCreatedProjectId(""); setCreatedWorkflowId(""); setActionError(false); setLastPrompt(""); setActiveTools("idle");
       await refreshConversations();
     } catch (cause) {
@@ -106,8 +132,48 @@ export function BemaxHud() {
   }, [conversationId, conversationBusy, loading, refreshConversations]);
 
   const handlePrompt = useCallback(async (prompt: string) => {
-    setError(""); setResponse(""); setConfidence(undefined); setWebSources(undefined); setLastPrompt(prompt);
+    const previousManualSection = recentManualSection.current;
+    recentManualSection.current = null;
+    const previousWorkspaceGuide = recentWorkspaceGuide.current;
+    recentWorkspaceGuide.current = undefined;
+    setError(""); setResponse(""); setConfidence(undefined); setWebSources(undefined); setStudySources(undefined); setLastPrompt(prompt);
     setPendingResearch(null); setPendingProject(null); setCreatedProjectId(""); setCreatedWorkflowId(""); setActionError(false);
+    if (nflSlateCommand(prompt)) {
+      const message = "Opening today’s NFL slate. Kickoff times are shown in Eastern time.";
+      setNflSlateOpen(true); setSlateRequest((request) => request + 1);
+      setMemories([]); setMemoryError(""); setActiveTools("idle");
+      setResponse(message);
+      setMessages((previous) => [...previous, { role: "user", content: prompt }, { role: "assistant", content: message }]);
+      return;
+    }
+    if (isUmbrellaQuestion(prompt)) {
+      const message = "Umbrella is the governance layer across your MAX ecosystem. Portal-OS1 is the control centre, and BEEMAX coordinates authorized work through the connected modules and ICVs. Say “Show me Umbrella” to open the ecosystem workspace.";
+      setMemories([]); setMemoryError(""); setActiveTools("idle");
+      setResponse(message);
+      setMessages((previous) => [...previous, { role: "user", content: prompt }, { role: "assistant", content: message }]);
+      return;
+    }
+    const workspaceGuide = resolveWorkspaceGuide(prompt, role === "Governor", previousWorkspaceGuide);
+    if (workspaceGuide) {
+      recentWorkspaceGuide.current = workspaceGuide;
+      const message = workspaceGuide === previousWorkspaceGuide
+        ? `${workspaceGuide.name} — start here: ${workspaceGuide.start}`
+        : `${workspaceGuide.name}: ${workspaceGuide.purpose} Start here: ${workspaceGuide.start}`;
+      setMemories([]); setMemoryError(""); setActiveTools("idle");
+      setResponse(message);
+      setMessages((previous) => [...previous, { role: "user", content: prompt }, { role: "assistant", content: message, workspaceGuide }]);
+      return;
+    }
+    const manual = resolveManualAnswer(prompt, previousManualSection);
+    if (manual) {
+      const { answer: message, section } = manual;
+      recentManualSection.current = section === "index" ? null : section;
+      const manualPath = section === "index" ? operatingManualPath : manualSectionPath(section);
+      setMemories([]); setMemoryError(""); setActiveTools("idle");
+      setResponse(message);
+      setMessages((previous) => [...previous, { role: "user", content: prompt }, { role: "assistant", content: message, manualPath }]);
+      return;
+    }
     if (simulationCommand(prompt)) {
       setMemories([]); setMemoryError(""); setActiveTools("idle"); setSimulationOpen(true);
       setMessages((previous) => [...previous, { role: "user", content: prompt }, { role: "assistant", content: "MAX-SIM is ready. Choose your assumptions and run a local comparison." }]);
@@ -173,7 +239,7 @@ export function BemaxHud() {
         setError("BEEMAX could not determine a valid Portal destination.");
         return;
       }
-      setMessages((previous) => [...previous, { role: "user", content: prompt }, { role: "assistant", content: `Opening ${target === "max-sim" ? "MAX-SIM scenarios" : target}.` }]);
+      setMessages((previous) => [...previous, { role: "user", content: prompt }, { role: "assistant", content: `Opening ${PortalRegistry[target].title}.` }]);
       routePortalIntent(target, navigate);
       return;
     }
@@ -189,8 +255,9 @@ export function BemaxHud() {
       setResponse(result.response || "No response was returned.");
       setConfidence(result.confidence);
       setWebSources(result.webSources);
+      setStudySources(result.studySources);
       setActiveTools("completed");
-      setMessages((previous) => [...previous, { role: "assistant", content: result.response || "No response was returned.", webSources: result.webSources }]);
+      setMessages((previous) => [...previous, { role: "assistant", content: result.response || "No response was returned.", webSources: result.webSources, studySources: result.studySources }]);
       void refreshConversations();
       await memoryRequest;
     } catch (cause) {
@@ -199,13 +266,25 @@ export function BemaxHud() {
     } finally { setLoading(false); }
   }, [conversationId, navigate, role, webSearch, refreshConversations]);
 
-  const confirmProject = useCallback(async () => {
+  const confirmProject = useCallback(async (run: boolean) => {
     if (!pendingProject || workflowInFlight.current || role !== "Governor") return;
     workflowInFlight.current = true; setLoading(true); setActiveTools("running"); setError("");
     try {
-      const project = await createProject(pendingProject.name,pendingProject.module,projectRequestId.current);
+      const key = projectRequestId.current;
+      const project = await createProject(pendingProject.name, pendingProject.module, key);
       setPendingProject(null); setCreatedProjectId(project.id);
-      const message = `Queued project “${project.name}” with research, analysis, writing and review steps. Execution has not started.`;
+      let message = pendingProject.module === "max-institute" ? `Queued Institute investigation “${project.name}” with research, definitions, mapping, a test plan and review. Execution has not started.` : `Queued project “${project.name}” with research, analysis, writing and review steps. Execution has not started.`;
+      if (run) {
+        try {
+          await startProject(project.id, `bemax-start-${key}`);
+          message = `Portal accepted the start request for “${project.name}”. Track execution and review each result in Mission Control.`;
+        } catch (cause) {
+          const reason = cause instanceof Error ? cause.message : "Unable to confirm project start";
+          setError(`Project “${project.name}” was created, but start could not be confirmed: ${reason}. Check it in Mission Control.`);
+          setActionError(true); setActiveTools("failed");
+          return;
+        }
+      }
       setResponse(message); setMessages((previous) => [...previous,{role:"assistant",content:message}]); setActiveTools("completed");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to create project."); setActionError(true); setActiveTools("failed");
@@ -250,15 +329,25 @@ export function BemaxHud() {
             </button></li>)}</ul>
         </details>
       </div>
+      <p>Try asking “Teach me NFL basics” to use the 2026 rules reference.</p>
       <BemaxPromptInput onSubmit={handlePrompt} loading={loading || conversationBusy} />
+      <p><Link to={operatingManualPath}>Operating manual</Link> · Try “How do I activate an ICV?”</p>
       <label className="bemax-web-option"><input type="checkbox" checked={webSearch} disabled={loading} onChange={(event) => setWebSearch(event.target.checked)} /> Search the web for answers (sends your question to the search service)</label>
       <p><button type="button" onClick={() => setSimulationOpen((open) => !open)} aria-expanded={simulationOpen} aria-controls={simulationOpen ? "bemax-simulation" : undefined}>{simulationOpen ? "Close MAX-SIM comparison" : "Try a MAX-SIM comparison"}</button></p>
       {simulationOpen && <div id="bemax-simulation"><ScenarioLab /><p><Link to="/portal/max-sim">Open MAX-SIM workspace</Link></p></div>}
+      <p><button type="button" onClick={() => setNflFlowOpen((open) => !open)} aria-expanded={nflFlowOpen}>{nflFlowOpen ? "Close NFL game situation" : "Explore an NFL game situation"}</button></p>
+      {nflFlowOpen && <NflFlowLab askDisabled={loading || conversationBusy} onAskBemax={(prompt) => void handlePrompt(prompt)} />}
+      <p><button type="button" onClick={() => setNflSlateOpen((open) => !open)} aria-expanded={nflSlateOpen}>{nflSlateOpen ? "Close NFL slate" : "Open NFL slate"}</button></p>
+      {nflSlateOpen && <div ref={slatePanel} tabIndex={-1}><NflSlate refreshRequest={slateRequest} askDisabled={loading || conversationBusy} onAskBemax={(prompt) => void handlePrompt(prompt)} /></div>}
+      <p><button type="button" onClick={() => setVideoOpen((open) => !open)} aria-expanded={videoOpen}>{videoOpen ? "Close video player" : "Open video player"}</button></p>
+      {videoOpen && <VideoPlayer />}
       {pendingProject && <section className="panel" aria-label="Confirm project"><h3>Confirm project</h3>
-        <p>{pendingProject.name} · {pendingProject.module}</p><p>Research, analysis, writing and review steps will be queued for supervision.</p>
-        <button type="button" disabled={loading} onClick={() => void confirmProject()}>Create project</button>{" "}
+        <p>{pendingProject.name} · {pendingProject.module}</p><p>{pendingProject.module === "max-institute" ? "Research, definitions, mapping, a test plan and review will be queued for supervision." : "Research, analysis, writing and review steps will be queued for supervision."}</p>
+        <p>Starting requests execution through the registered ICVs. Results still require Governor review.</p>
+        <button type="button" disabled={loading} onClick={() => void confirmProject(false)}>Create project</button>{" "}
+        <button type="button" disabled={loading} onClick={() => void confirmProject(true)}>Create and start project</button>{" "}
         <button type="button" disabled={loading} onClick={() => setPendingProject(null)}>Cancel</button></section>}
-      {createdProjectId && <p><Link to="/portal/mission-control">View projects in Mission Control</Link></p>}
+      {createdProjectId && <p><Link to={`/portal/mission-control?project=${encodeURIComponent(createdProjectId)}#projects`}>View project in Mission Control</Link></p>}
       {pendingResearch && <section className="panel" aria-label="Confirm research workflow"><h3>Confirm research workflow</h3>
         <p>{pendingResearch}</p><p>The workflow will be queued for supervision.</p>
         <button type="button" disabled={loading} onClick={() => void confirmResearch()}>Create workflow</button>{" "}
@@ -267,9 +356,9 @@ export function BemaxHud() {
       {sportsForm && role === "Governor" && <SportsGameForm onClose={() => setSportsForm(false)} />}
       <div className="bemax-hud__messages" role="log" aria-live="polite" aria-relevant="additions">
         {messages.length === 0 && <p className="bemax-hud__empty">Ask BEEMAX to open a Portal workspace or answer a question.</p>}
-        {messages.map((message, index) => <article className={`bemax-hud__message is-${message.role}`} key={`${index}-${message.role}`}><span>{message.role === "user" ? "YOU" : "BEEMAX"}</span><p>{message.content}</p>{message.webSources && <details><summary>Sources for this answer</summary><BemaxWebSources sources={message.webSources} /></details>}</article>)}
+        {messages.map((message, index) => <article className={`bemax-hud__message is-${message.role}`} key={`${index}-${message.role}`}><span>{message.role === "user" ? "YOU" : "BEEMAX"}</span><p>{message.content}</p>{message.manualPath && <Link to={message.manualPath}>Read in the operating manual</Link>}{message.workspaceGuide && <p><Link to={message.workspaceGuide.to}>Open {message.workspaceGuide.name}</Link>{" · "}<Link to={workspaceGuidePath(message.workspaceGuide)}>Read workspace guide</Link></p>}{message.webSources && <details><summary>Sources for this answer</summary><BemaxWebSources sources={message.webSources} /></details>}{message.studySources?.length ? <details><summary>Study material provided</summary><BemaxStudySources sources={message.studySources} /></details> : null}</article>)}
       </div>
-      <BemaxResponsePanel response={response} confidence={confidence} evidence={memories} webSources={webSources} loading={loading} error={error} onRetry={actionError ? undefined : retryLast} />
+      <BemaxResponsePanel response={response} confidence={confidence} evidence={memories} webSources={webSources} studySources={studySources} loading={loading} error={error} onRetry={actionError ? undefined : retryLast} />
       <div className="bemax-hud__support-panels"><BemaxMemoryPanel memories={memories} loading={memoryLoading} error={memoryError} /><BemaxToolPanel onStatus={setActiveTools} /></div>
       <p className="bemax-hud__tool-status" aria-live="polite">Tool activity: {activeTools}</p>
       <footer className="bemax-hud__footer">Say “run MAX-SIM comparison” to try a local what-if model. Navigation opens Portal pages.</footer>

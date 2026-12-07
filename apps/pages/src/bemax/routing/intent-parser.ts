@@ -14,8 +14,27 @@ const navigationTargets: Array<{ target: PortalTarget; patterns: RegExp[] }> = [
   { target: "bemax", patterns: [/\bbemax\b/i, /\bbeemax\b/i] },
 ];
 
+const ecosystemShortcuts: readonly (readonly [RegExp, PortalTarget])[] = [
+  [/^(?:(?:all )?(?:portal )?pages(?: (?:and )?(?:dashboard )?panels)?|(?:all )?dashboard panels|page directory)$/i, "page-directory"],
+  [/^(?:umbrella|max[ -]umbrella|max[ -]ecosystem)$/i, "ecosystem"],
+  [/^(?:max[ -]architecture|icv[ -]universe)$/i, "architect"],
+  [/^(?:universe[ -]max|max[ -]universe)$/i, "universe"],
+  [/^max[ -]sports$/i, "max-sports"],
+  [/^max[ -]games$/i, "max-games"],
+];
+
+export function isUmbrellaQuestion(query: string): boolean {
+  return /^(?:what is|explain|tell me about)\s+(?:the\s+)?(?:max[ -])?umbrella[.!?]*$/i.test(query.trim());
+}
+
 export function parseIntent(query: string): PortalIntent {
   const normalized = query.trim();
+  const shortcutQuery = normalized
+    .replace(/^(?:beemax|bemax|bbeamx|bbeamxx)\s*[:,]\s*/i, "")
+    .replace(/^(?:please\s+)?(?:open|show(?:\s+me)?|view|go to|navigate to)\s+(?:the\s+)?/i, "")
+    .replace(/[.!?/]+$/, "").trim().replace(/\s+/g, " ");
+  const shortcut = ecosystemShortcuts.find(([pattern]) => pattern.test(shortcutQuery));
+  if (shortcut) return { type: "navigate", target: shortcut[1], confidence: 1, originalQuery: query };
   if (/^create (?:a )?(?:football|sports) game[.!?]?$/i.test(normalized))
     return { type: "tool", target: "max-sports", confidence: 1, originalQuery: query };
   const explicitNavigation = /\b(open|show|view|go to|navigate to)\b/i.test(normalized);

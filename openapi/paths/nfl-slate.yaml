@@ -1,0 +1,98 @@
+# coderabbit-ai-generated:v1
+today:
+  get:
+    operationId: getNflTodaySlate
+    summary: Load today's NFL schedule and an experimental winner baseline
+    description: Fetches nflverse schedule data on request. Odds are source-reported snapshots, not guaranteed current quotes. Estimates are withheld after kickoff or when the source file is stale.
+    tags: [Sports]
+    x-implementation-status: implemented
+    x-required-role: Staff
+    responses:
+      '200':
+        description: Source timestamps, scheduled games and retrospective season checks.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [model, slate, backtests, enoughHistory, dateEt, fetchedAt, sourceUpdatedAt, sourceTextSha256, stale, source, ats]
+              properties:
+                model: { type: string }
+                dateEt: { type: string, format: date }
+                fetchedAt: { type: string, format: date-time }
+                sourceUpdatedAt: { type: string, format: date-time }
+                sourceTextSha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+                stale: { type: boolean }
+                enoughHistory: { type: boolean }
+                ats:
+                  type: object
+                  required: [model, picks, backtests, enoughHistory]
+                  properties:
+                    model: { type: string }
+                    enoughHistory: { type: boolean }
+                    picks:
+                      type: array
+                      items:
+                        type: object
+                        required: [gameId, home, away, side, team, line, projectedHomeMargin, homeSpread]
+                        properties:
+                          gameId: { type: string }
+                          home: { type: string }
+                          away: { type: string }
+                          side: { type: string, enum: [home, away] }
+                          team: { type: string }
+                          line: { type: number }
+                          projectedHomeMargin: { type: number }
+                          homeSpread: { type: number }
+                    backtests:
+                      type: array
+                      items:
+                        type: object
+                        required: [season, wins, losses, pushes, games]
+                        properties:
+                          season: { type: integer }
+                          wins: { type: integer, minimum: 0 }
+                          losses: { type: integer, minimum: 0 }
+                          pushes: { type: integer, minimum: 0 }
+                          games: { type: integer, minimum: 0 }
+                source:
+                  type: object
+                  required: [name, url, licenseUrl]
+                  properties:
+                    name: { type: string }
+                    url: { type: string, format: uri }
+                    licenseUrl: { type: string, format: uri }
+                slate:
+                  type: array
+                  items:
+                    type: object
+                    required: [id, season, dateEt, timeEt, type, home, away, neutral, homeScore, awayScore, homeSpread, homeMoneyline, awayMoneyline, started, homeWinProbability]
+                    properties:
+                      id: { type: string }
+                      season: { type: integer }
+                      dateEt: { type: string, format: date }
+                      timeEt: { type: string }
+                      type: { type: string }
+                      home: { type: string }
+                      away: { type: string }
+                      neutral: { type: boolean }
+                      homeScore: { type: [integer, 'null'] }
+                      awayScore: { type: [integer, 'null'] }
+                      homeSpread: { type: [number, 'null'] }
+                      homeMoneyline: { type: [integer, 'null'] }
+                      awayMoneyline: { type: [integer, 'null'] }
+                      started: { type: boolean }
+                      homeWinProbability: { type: [number, 'null'], minimum: 0, maximum: 1 }
+                backtests:
+                  type: array
+                  items:
+                    type: object
+                    required: [season, games, correct, brier, baselineBrier]
+                    properties:
+                      season: { type: integer }
+                      games: { type: integer, minimum: 0 }
+                      correct: { type: integer, minimum: 0 }
+                      brier: { type: [number, 'null'], minimum: 0 }
+                      baselineBrier: { type: [number, 'null'], minimum: 0 }
+      '401': { $ref: ../openapi.yaml#/components/responses/Unauthorized }
+      '403': { description: Origin or access is not allowed. }
+      '503': { description: Source unavailable or invalid. }

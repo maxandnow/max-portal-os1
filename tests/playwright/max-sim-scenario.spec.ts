@@ -15,6 +15,8 @@ test("runs a local comparison and keeps the recorded scenario viewer available",
   await expect(lab.getByText("0 successes · 0.0%", { exact: false })).toBeVisible();
   await expect(lab.getByText("100 successes · 100.0%", { exact: false })).toBeVisible();
   await expect(lab.getByText(/Replay verified/)).toBeVisible();
+  await expect(lab.getByText(/BLUE run · max-sim-what-if@1\.0\.0 · Local browser/)).toBeVisible();
+  await expect(lab.getByText(/including replay/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Recorded game scenarios" })).toBeVisible();
   expect(mutations).toEqual([]);
 });

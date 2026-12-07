@@ -7,3 +7,6 @@ playwright-report/
 test-results/
 !.env.example
 !**/.env.example
+
+__pycache__/
+*.py[cod]

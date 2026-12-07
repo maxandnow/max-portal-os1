@@ -26,6 +26,8 @@ export interface Env {
   STAFF_CREDENTIALS?: string;
   STAFF_JWT_SECRET?: string;
   RESEARCH_RUNTIME_ENABLED?: string;
+  NFL_AUTO_LEDGER_ENABLED?: string;
+  ODDS_API_KEY?: string;
   RESEARCH_EXECUTION_MODE?: string;
   RESEARCH_SOURCE?: Fetcher;
   RESEARCH_SOURCE_EMBEDDED_ENABLED?: string;

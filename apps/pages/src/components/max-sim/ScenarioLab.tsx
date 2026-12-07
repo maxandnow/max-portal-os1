@@ -1,17 +1,20 @@
 import { useState } from "react";
-import { runScenario, type ScenarioResult } from "./scenario-lab";
+import { BlueRuntime, type BlueScenarioRun } from "../../../../../max-core/runtime/blue";
+import { SCENARIO_MODEL_ID, SCENARIO_MODEL_VERSION } from "../../../../../max-core/simulation/scenario-comparison";
+
+const blue = new BlueRuntime(() => performance.now());
 
 export function ScenarioLab() {
   const [chanceA, setChanceA] = useState("55");
   const [chanceB, setChanceB] = useState("45");
   const [trials, setTrials] = useState("1000");
   const [seed, setSeed] = useState("42");
-  const [result, setResult] = useState<ScenarioResult>();
+  const [result, setResult] = useState<BlueScenarioRun>();
   const [error, setError] = useState("");
 
   function run() {
     try {
-      setResult(runScenario({ chanceA: Number(chanceA), chanceB: Number(chanceB), trials: Number(trials), seed: Number(seed) }));
+      setResult(blue.run({ modelId: SCENARIO_MODEL_ID, version: SCENARIO_MODEL_VERSION, target: "local", inputs: { chanceA: Number(chanceA), chanceB: Number(chanceB), trials: Number(trials), seed: Number(seed) } }));
       setError("");
     } catch (cause) {
       setResult(undefined);
@@ -34,9 +37,10 @@ export function ScenarioLab() {
     {error && <p role="alert">{error}</p>}
     {result && <div className="scenario-lab__results" aria-live="polite">
       <h3>Comparison results</h3>
-      <p>{result.trials.toLocaleString()} trials · Seed {result.seed} · {result.replayVerified ? "Replay verified" : "Replay verification failed"}</p>
-      {([ ["A", result.successesA, result.chanceA], ["B", result.successesB, result.chanceB] ] as const).map(([label, successes, chance]) => {
-        const percent = successes / result.trials * 100;
+      <p>{result.inputs.trials.toLocaleString()} trials · Seed {result.inputs.seed} · {result.replayVerified ? "Replay verified" : "Replay verification failed"}</p>
+      <p>BLUE run · {result.model.id}@{result.model.version} · Local browser · {result.elapsedMs === null ? "Timing unavailable" : `${result.elapsedMs.toFixed(2)} ms including replay`}</p>
+      {([ ["A", result.output.successesA, result.inputs.chanceA], ["B", result.output.successesB, result.inputs.chanceB] ] as const).map(([label, successes, chance]) => {
+        const percent = successes / result.inputs.trials * 100;
         return <div className="scenario-lab__option" key={label}><div><strong>Option {label}</strong><span>{successes.toLocaleString()} successes · {percent.toFixed(1)}% <small>(assumed {chance}%)</small></span></div>
           <meter min="0" max="100" value={percent} aria-label={`Option ${label} simulated success rate`}>{percent.toFixed(1)}%</meter></div>;
       })}

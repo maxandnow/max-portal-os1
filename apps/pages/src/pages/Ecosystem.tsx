@@ -4,6 +4,7 @@ import { getEcosystem } from "../api/universe";
 import { useApi } from "../hooks/useApi";
 import { AsyncState } from "../components/AsyncState";
 import { RefreshControl } from "../components/RefreshControl";
+import { CommandCenter } from "../components/command-center/CommandCenter";
 import {
   UniverseSummary,
   UniverseSignals,
@@ -23,6 +24,7 @@ export default function Ecosystem() {
         </div>
         <RefreshControl {...state} />
       </div>
+      <CommandCenter />
       <AsyncState {...state} retry={state.reload} />
       {state.data && (
         <>

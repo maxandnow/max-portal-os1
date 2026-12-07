@@ -1,0 +1,8 @@
+.nfl-calibration { margin: 20px 0; }
+.nfl-calibration p, .nfl-calibration li { color: #526074; line-height: 1.5; }
+.nfl-calibration details { margin: 14px 0; }
+.nfl-calibration__dataset { display: grid; gap: 7px; margin: 16px 0; color: #4c5b6b; font-size: 13px; }
+.nfl-calibration__dataset textarea { width: 100%; padding: 10px; border: 1px solid #cbd8e3; border-radius: 5px; font: 12px monospace; resize: vertical; }
+.nfl-calibration__report { margin-top: 20px; padding: 18px; background: #f4f8fa; border-radius: 8px; }
+.nfl-calibration__report h3 { margin-top: 0; }
+.nfl-calibration__note { font-size: 12px; }

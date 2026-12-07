@@ -41,14 +41,13 @@ export function Sidebar() {
           PORTAL<span className="brand-os">OS1</span>
         </span>
       </Link>
-      <div className="workspace-switch">
-        <span className="max-monogram">M</span>
+      <Link className="workspace-switch" to="/portal/ecosystem" aria-label="MAX Command Center">
+        <span className="max-monogram" aria-hidden="true">M</span>
         <div>
           <strong>MAX Ecosystem</strong>
-          <small>Command centre</small>
+          <small>Command Center</small>
         </div>
-        <Icon name="down" size={14} />
-      </div>
+      </Link>
       <div className="workspace-label">WORKSPACE</div>
       <nav aria-label="Main navigation">
         {links

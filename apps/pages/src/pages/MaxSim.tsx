@@ -3,6 +3,7 @@ import { api } from "../api/client";
 import { AsyncState } from "../components/AsyncState";
 import { MaxSimTree } from "../components/max-sim/MaxSimTree";
 import { ScenarioLab } from "../components/max-sim/ScenarioLab";
+import { InfrastructureLab } from "../components/max-sim/InfrastructureLab";
 import type { MaxSimResponse } from "../types/maxSim";
 import "../components/max-sim/max-sim.css";
 
@@ -37,6 +38,7 @@ export default function MaxSim({ embedded = false }: { embedded?: boolean }) {
         </div>
       </div>
       <ScenarioLab />
+      {!embedded && <InfrastructureLab />}
       <section className="panel max-sim-search">
         <h2>Recorded game scenarios</h2>
         <p>View the latest completed scenario tree stored for a game. No live feed or prediction is implied.</p>

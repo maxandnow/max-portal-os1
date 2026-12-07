@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { spokenNavigation } from "../../voice/commands";
+import { nflSlateCommand } from "../../bemax/routing/nfl-slate-command";
 import { speechConstructor, VoiceSession, type SpeechRecognitionLike, type SpeechResultEvent } from "../../voice/recognition";
 
 class FakeRecognition implements SpeechRecognitionLike {
@@ -21,6 +22,12 @@ class FakeRecognition implements SpeechRecognitionLike {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("voice commands", () => {
+  it("recognizes a standalone NFL slate request without accepting other actions", () => {
+    expect(nflSlateCommand("BEEMAX, pull up today’s NFL slate.")).toBe(true);
+    expect(nflSlateCommand("BBEAMX PUKLL UP TODAYS NFL SLATE")).toBe(true);
+    expect(nflSlateCommand("Don't pull up today's NFL slate")).toBe(false);
+    expect(nflSlateCommand("Show today's NFL slate and record a pick")).toBe(false);
+  });
   it("executes only exact safe navigation phrases", () => {
     expect(spokenNavigation("Open MAX-SPORTS.")).toBe("max-sports");
     expect(spokenNavigation("show topology")).toBe("topology");

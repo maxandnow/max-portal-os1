@@ -41,6 +41,22 @@ paths:
     $ref: ./paths/proof-worlds.yaml#/agent
   /sports/observations:
     $ref: ./paths/sports-observations.yaml#/observations
+  /sports/nfl/today:
+    $ref: ./paths/nfl-slate.yaml#/today
+  /sports/nfl/provider:
+    $ref: ./paths/nfl-odds-provider.yaml#/provider
+  /sports/nfl/auto-ledger:
+    $ref: ./paths/nfl-auto-ledger.yaml#/ledger
+  /sports/nfl/ledger:
+    $ref: ./paths/nfl-ats-ledger.yaml#/ledger
+  /sports/nfl/ledger/verify:
+    $ref: ./paths/nfl-ats-ledger.yaml#/verify
+  /sports/nfl/ledger/predictions:
+    $ref: ./paths/nfl-ats-ledger.yaml#/predictions
+  /sports/nfl/ledger/predictions/{predictionId}/settle:
+    $ref: ./paths/nfl-ats-ledger.yaml#/settle
+  /sports/nfl/ledger/predictions/{predictionId}/settlements:
+    $ref: ./paths/nfl-ats-ledger.yaml#/settlements
   /max-sim/games/{gameId}/latest:
     $ref: ./paths/max-sim.yaml#/latest
   /projects:

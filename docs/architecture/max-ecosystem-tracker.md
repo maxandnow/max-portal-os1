@@ -24,7 +24,13 @@ The [first production release aim](first-production-release.md) is a connected M
 
 <!-- coderabbit-ai-generated-section:v1:66af80d17812c4da70ed6470ddf7619b0be95bb6455db5bd4b2a14d9eb0d6bb5 -->
 
-The local [MAX-GAMES workspace](../../apps/pages/src/pages/MaxGames.tsx) links to the Product Factory, BEEMAX, MAX-SIM, MAX-SPORTS, Marketplace and the existing division centre. It supports navigating the creation workflow; build and QA still need a connected executor, and the first playable game remains to be built. Production deployment is not verified.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:dacedb0a386a6d018edd9072a7a9319015e991203f4dcc80e59591f37e48fd96 -->
+
+The local [MAX-GAMES workspace](../../apps/pages/src/pages/MaxGames.tsx) links to the Product Factory, BEEMAX, MAX-SIM, MAX-SPORTS, Marketplace and the existing division centre. It includes Beacon Run, a small browser-local playable prototype, and the fictional World Lab. Factory build and QA still need a connected executor; production deployment is not verified.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -145,7 +151,13 @@ The [MAX-SPORTS implementation architecture](max-sports-implementation.md) maps 
 | Wardrobe checkout | Partial; payment integrity blocker | The checkout needs verified settlement and tests before paid use. |
 | Seller submissions and MAX-ART | Partial; disabled by default | [Intake](../engineering/MARKETPLACE_SELLER_INTAKE.md) and review exist; seller onboarding, moderation, publication and payouts require connection and verification. No R2 now. |
 | BEEMAX chat | Local prototype | Recent conversations can be reopened locally with saved chat sources; validate production access and add streaming and attachments while preserving authorization. |
-| MAX-SPORTS / MAX-GAMES | Local prototype | The sports replay uses synthetic data. Choose a first engine and playable experience, then build and evaluate an immersive slice with suitable assets, controls and performance; real footage and tracking require rights and sources. |
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e4b4b60d3f871292c34f43af4762ad27d9f841f8def1b974fc141d76db217136 -->
+
+| MAX-SPORTS / MAX-GAMES | Local prototype | The sports replay uses synthetic data. Beacon Run is a small playable browser-local prototype; a fuller immersive experience, game build and QA remain. Real footage and tracking require rights and sources. |
+
+<!-- /coderabbit-ai-generated:v1 -->
 | MAX-INTERNET | Partial | Verify retrieval and provenance, then develop an owned search index and data-exchange contracts. Exa search snippets do not meet the stricter research evidence contract. |
 | MAX-TELECOMMUNICATIONS | Planned | Define partner, connectivity and operating requirements after software use and demand justify the work. |
 | BEEMAX model | Prototype | [Training and evaluation direction](beemax-foundation-model.md) exists; approved data, compute, evaluated weights and hosting remain. |

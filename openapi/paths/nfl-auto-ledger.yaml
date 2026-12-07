@@ -1,0 +1,104 @@
+ledger:
+  get:
+    operationId: getNflAutomaticLedger
+    summary: View automatically recorded experimental NFL predictions
+    description: Shared staff-visible model records and provisional score observations. Confidence and closing lines are unavailable; results are not verified settlements. No bets are placed.
+    tags: [Sports]
+    x-implementation-status: implemented
+    x-required-role: Staff
+    responses:
+      '200':
+        description: Up to 100 recent automatic predictions, provisional observations and scheduler status.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [entries, modelSummaries, status, quotePolicy, limit]
+              properties:
+                limit: { type: integer, const: 100 }
+                quotePolicy: { type: string, enum: [provider_required, nflverse_only] }
+                status:
+                  type: [object, 'null']
+                  properties:
+                    lastAttempt: { type: [string, 'null'], format: date-time }
+                    lastSuccess: { type: [string, 'null'], format: date-time }
+                    error: { type: [string, 'null'] }
+                modelSummaries:
+                  description: Provisional results grouped by model version for the same latest 100 records. Scores may be in progress or corrected; pushes are excluded from winRate.
+                  type: array
+                  items:
+                    type: object
+                    required: [model, recorded, awaitingScore, wins, losses, pushes, winRate]
+                    properties:
+                      model: { type: string }
+                      recorded: { type: integer, minimum: 0 }
+                      awaitingScore: { type: integer, minimum: 0 }
+                      wins: { type: integer, minimum: 0 }
+                      losses: { type: integer, minimum: 0 }
+                      pushes: { type: integer, minimum: 0 }
+                      winRate: { type: [number, 'null'], minimum: 0, maximum: 1 }
+                entries:
+                  type: array
+                  items:
+                    type: object
+                    required: [prediction, observation, provisionalResult]
+                    properties:
+                      prediction:
+                        type: object
+                        required: [id, sequence, previousHash, recordHash, gameId, gameDate, kickoffUtc, homeTeam, awayTeam, side, pickTeam, line, model, projectedHomeMargin, sourceUrl, sourceUpdatedAt, sourceFetchedAt, sourceTextSha256, preparedAt, confidence, closingLine]
+                        properties:
+                          id: { type: string }
+                          sequence: { type: integer, minimum: 1 }
+                          previousHash: { type: string, pattern: '^[a-f0-9]{64}$' }
+                          recordHash: { type: string, pattern: '^[a-f0-9]{64}$' }
+                          gameId: { type: string }
+                          gameDate: { type: string, format: date }
+                          kickoffUtc: { type: string, format: date-time }
+                          homeTeam: { type: string }
+                          awayTeam: { type: string }
+                          side: { type: string, enum: [home, away] }
+                          pickTeam: { type: string }
+                          line: { type: number }
+                          model: { type: string }
+                          projectedHomeMargin: { type: number }
+                          sourceUrl: { type: string, format: uri }
+                          sourceUpdatedAt: { type: string, format: date-time }
+                          sourceFetchedAt: { type: string, format: date-time }
+                          sourceTextSha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+                          preparedAt: { type: string, format: date-time }
+                          confidence: { type: 'null' }
+                          closingLine: { type: 'null' }
+                      observation:
+                        type: [object, 'null']
+                        properties:
+                          predictionId: { type: string }
+                          homeScore: { type: integer }
+                          awayScore: { type: integer }
+                          sourceUpdatedAt: { type: string, format: date-time }
+                          sourceFetchedAt: { type: string, format: date-time }
+                          sourceTextSha256: { type: string }
+                          observedAt: { type: string, format: date-time }
+                      providerQuote:
+                        type: [object, 'null']
+                        description: Timestamped provider quote captured with a new prediction. It is not a wager or guaranteed closing line.
+                        properties:
+                          predictionId: { type: string }
+                          eventId: { type: string }
+                          bookmaker: { type: string }
+                          line: { type: number }
+                          price: { type: integer }
+                          marketUpdatedAt: { type: string, format: date-time }
+                          observedAt: { type: string, format: date-time }
+                      providerFinal:
+                        type: [object, 'null']
+                        description: Unambiguous matched score marked completed by the provider; not independently verified or a ledger settlement.
+                        properties:
+                          eventId: { type: string }
+                          homeScore: { type: integer, minimum: 0 }
+                          awayScore: { type: integer, minimum: 0 }
+                          sourceUpdatedAt: { type: string, format: date-time }
+                          observedAt: { type: string, format: date-time }
+                          result: { type: string, enum: [W, L, P] }
+                      provisionalResult: { type: [string, 'null'], enum: [W, L, P, null] }
+      '401': { $ref: ../openapi.yaml#/components/responses/Unauthorized }
+      '403': { description: Origin or access is not allowed. }

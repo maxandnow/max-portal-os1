@@ -16,12 +16,13 @@ export default defineConfig({
           STAFF_CREDENTIALS: JSON.stringify([{ id: "operator", role: "Operator", tokenSha256: createHash("sha256").update("synthetic-operator-token").digest("hex") }]),
           WORKFLOW_CURSOR_SIGNING_KEY: "synthetic-cursor-key-32-characters-long",
           BEEMAX_REASONING_PROVIDER: "",
+          NFL_AUTO_LEDGER_ENABLED: "false",
           MAX_CORE_SCHEMA: readFileSync(
             new URL("./max-core/storage/schema.sql", import.meta.url),
             "utf8",
           ),
           TEST_RUNTIME_SEED: readFileSync(new URL("./apps/worker/d1/runtime-icv-seed.sql", import.meta.url), "utf8"),
-          TEST_ROLLBACKS: Object.fromEntries(["0021_workflow_history", "0022_security_audit", "0023_security_escalation_archive", "0024_icv_registry_foundation", "0025_icv_metadata_audit", "0026_research_runtime", "0027_demonstration_completion", "0028_staff_sessions", "0029_capability_registry", "0030_runtime_observability", "0031_research_orchestration", "0032_research_execution_leases", "0033_research_startup", "0034_project_orchestration", "0035_project_icv_executor", "0036_marketplace_seller_submissions", "0037_block_unverified_wardrobe_payments", "0038_sports_observations", "0039_proof_worlds", "0040_project_factory_handoff"].map((name) => [name, readFileSync(new URL(`./apps/worker/d1/rollbacks/${name}.down.sql`, import.meta.url), "utf8")])),
+          TEST_ROLLBACKS: Object.fromEntries(["0021_workflow_history", "0022_security_audit", "0023_security_escalation_archive", "0024_icv_registry_foundation", "0025_icv_metadata_audit", "0026_research_runtime", "0027_demonstration_completion", "0028_staff_sessions", "0029_capability_registry", "0030_runtime_observability", "0031_research_orchestration", "0032_research_execution_leases", "0033_research_startup", "0034_project_orchestration", "0035_project_icv_executor", "0036_marketplace_seller_submissions", "0037_block_unverified_wardrobe_payments", "0038_sports_observations", "0039_proof_worlds", "0040_project_factory_handoff", "0041_sports_ats_ledger", "0042_sports_auto_ledger", "0043_sports_odds_provider", "0044_sports_auto_quotes"].map((name) => [name, readFileSync(new URL(`./apps/worker/d1/rollbacks/${name}.down.sql`, import.meta.url), "utf8")])),
           TEST_MIGRATIONS: await readD1Migrations(
             "./apps/worker/d1/migrations",
           ),

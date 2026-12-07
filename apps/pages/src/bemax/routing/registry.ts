@@ -16,6 +16,8 @@ export const PortalRegistry = {
   forecasting: { key: "forecasting", path: "/portal/forecasting", title: "Forecasting" },
   runtime: { key: "runtime", path: "/runtime", title: "Runtime" },
   ecosystem: { key: "ecosystem", path: "/portal/ecosystem", title: "Ecosystem" },
+  "page-directory": { key: "page-directory", path: "/portal/ecosystem#max-operations", title: "the page and dashboard directory" },
+  universe: { key: "universe", path: "/beemax/universe", title: "MAX Universe" },
   institute: { key: "institute", path: "/portal/institute", title: "Institute" },
   portfolio: { key: "portfolio", path: "/portal/portfolio", title: "Portfolio" },
   "max-sim": { key: "max-sim", path: "/portal/max-sim", title: "MAX-SIM scenarios" },

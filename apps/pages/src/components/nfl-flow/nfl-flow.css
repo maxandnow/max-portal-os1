@@ -1,0 +1,14 @@
+.nfl-flow { margin: 20px 0; }
+.nfl-flow h2 { margin: 6px 0; }
+.nfl-flow p { color: #526074; line-height: 1.5; }
+.nfl-flow__inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin: 18px 0; }
+.nfl-flow__inputs label { display: grid; gap: 7px; color: #4c5b6b; font-size: 13px; }
+.nfl-flow__inputs input { width: 100%; border: 1px solid #cbd8e3; border-radius: 5px; padding: 10px; }
+.nfl-flow__result { margin-top: 18px; padding: 16px; border-radius: 8px; background: #f4f8fa; }
+.nfl-flow__result h3 { margin: 0; }
+.nfl-flow__note { font-size: 12px; }
+.nfl-flow__preset { display: grid; gap: 7px; max-width: 320px; color: #4c5b6b; font-size: 13px; }
+.nfl-flow__preset select, .nfl-flow__inputs textarea { width: 100%; border: 1px solid #cbd8e3; border-radius: 5px; padding: 10px; font: inherit; }
+.nfl-flow__inputs textarea { min-height: 64px; resize: vertical; }
+.nfl-flow__context { margin: 18px 0; }
+.nfl-flow li { margin-bottom: 12px; line-height: 1.5; }

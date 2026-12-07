@@ -24,6 +24,7 @@ import Publishing from "./pages/Publishing";
 import Revenue from "./pages/Revenue";
 import Recommendations from "./pages/Recommendations";
 import Ecosystem from "./pages/Ecosystem";
+import OperatingManual from "./pages/OperatingManual";
 import DivisionCentre from "./pages/DivisionCentre";
 import Intelligence from "./pages/Intelligence";
 import ProductTwin from "./pages/ProductTwin";
@@ -36,7 +37,7 @@ import Modules from "./pages/Modules";
 import Architect from "./pages/Architect";
 import UniverseMax from "./pages/UniverseMax";
 import { resolveHome, rolePolicy } from "./security/RolePolicy";
-import { BemaxSpatialHUD } from "./pages/BemaxSpatialHUD";
+import { SpatialHUDPage } from "./pages/SpatialHUDPage";
 import MaxSim from "./pages/MaxSim";
 import MaxSports from "./pages/MaxSports";
 import MaxGames from "./pages/MaxGames";
@@ -61,7 +62,7 @@ function AuthenticatedPortal() {
 createRoot(document.getElementById("root")!).render(
   <StrictMode><BrowserRouter><Routes>
     <Route element={<AuthenticatedPortal />}>
-      <Route path="hud" element={<BemaxSpatialHUD />} />
+      <Route path="hud" element={<SpatialHUDPage />} />
       <Route element={<MainLayout />}>
         <Route index element={<RoleHome />} />
         <Route path="assistant" element={<Navigate to="/portal/bemax" replace />} />
@@ -82,6 +83,7 @@ createRoot(document.getElementById("root")!).render(
         <Route path="portal/recommendations" element={<Recommendations />} />
         <Route path="portal" element={<Ecosystem />} />
         <Route path="portal/ecosystem" element={<Ecosystem />} />
+        <Route path="portal/manual" element={<OperatingManual />} />
         <Route path="portal/governor" element={<GovernorOnly><GovernorHome /></GovernorOnly>} />
         <Route path="portal/divisions/:id" element={<DivisionCentre />} />
         <Route path="portal/institute" element={<Institute />} />

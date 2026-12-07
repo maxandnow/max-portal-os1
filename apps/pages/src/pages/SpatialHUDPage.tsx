@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { API_URL } from "../api/client";
 import { useGovernor } from "../layouts/GovernorLayout";
 import { Canvas2DHUDRenderer, WebGLHUDRenderer, type HUDRenderer } from "../spatial/renderers";
 import { SpatialWSManager, type SpatialConnectionState } from "../spatial/SpatialWSManager";
 import type { SpatialCursor, SpatialFrame } from "../spatial/protocol";
 import { PortalVideoPanel } from "../stream/PortalVideoPanel";
+import { VideoPlayer } from "../components/video/VideoPlayer";
+import { BemaxHud } from "../components/bemax/BemaxHud";
 
 export const SpatialHUDPage: React.FC = () => {
   const { token: sessionToken } = useGovernor();
@@ -13,6 +16,7 @@ export const SpatialHUDPage: React.FC = () => {
   const rendererRef = useRef<HUDRenderer | null>(null);
   const peersRef = useRef(new Map<string, SpatialCursor>());
   const managerRef = useRef<SpatialWSManager | null>(null);
+  const [activeTool, setActiveTool] = useState<"video" | "assistant">("video");
   const [activeMode, setActiveMode] = useState("PATH-B GRID // STABLE");
   const [resonanceActive, setResonanceActive] = useState(true);
   const [connection, setConnection] = useState<SpatialConnectionState>("connecting");
@@ -133,27 +137,38 @@ export const SpatialHUDPage: React.FC = () => {
     <main className="spatial-hud" aria-label="Portal spatial HUD">
       <canvas ref={webglCanvasRef} className={`spatial-hud__canvas spatial-hud__webgl ${rendererMode === "webgl" ? "is-visible" : ""}`} aria-hidden="true" />
       <canvas ref={fallbackCanvasRef} className={`spatial-hud__canvas spatial-hud__fallback ${rendererMode === "2d" ? "is-visible" : ""}`} aria-hidden="true" />
-      <div className="spatial-hud__overlay">
+      <div className="spatial-hud__overlay" data-active-tool={activeTool}>
         <header className="spatial-hud__header">
-          <h1>PORTAL-OS1 // SPATIAL HUD</h1>
+          <div>
+            <h1>PORTAL-OS1 // SPATIAL HUD</h1>
+            <Link className="spatial-hud__home" to="/portal/ecosystem">MAX Command Center</Link>
+          </div>
           <div className="spatial-hud__status" aria-live="polite">
             <span>{statusLabel}</span><small>RENDERER: {rendererMode === "webgl" ? "WEBGL" : "2D FALLBACK"}</small>
           </div>
         </header>
-        <aside className="spatial-hud__panel" aria-label="Simulation nodes">
+        <div className="spatial-hud__switch" role="group" aria-label="Spatial HUD panels">
+          <button type="button" aria-pressed={activeTool === "video"} onClick={() => setActiveTool("video")}>Video</button>
+          <button type="button" aria-pressed={activeTool === "assistant"} onClick={() => setActiveTool("assistant")}>BEEMAX</button>
+        </div>
+        <aside className="spatial-hud__panel spatial-hud__media" aria-label="Spatial HUD media">
+          <VideoPlayer />
+          <h2>MEDIA // ARCHIVES</h2>
+          <PortalVideoPanel />
+        </aside>
+        <aside className="spatial-hud__assistant" aria-label="Spatial HUD assistant">
+          <BemaxHud />
+        </aside>
+        <aside className="spatial-hud__panel spatial-hud__nodes" aria-label="Simulation nodes">
           <h2>SIMULATION // NODES</h2>
           <button onClick={selectMode("PATH-B Sector 01 Active")}>PATH-B Sector 01 <small>1Hz deterministic simulation</small></button>
           <button onClick={selectMode("MAX Chess Platform Active")}>MAX Chess Platform <small>Chess engine</small></button>
           <button onClick={selectMode("Quantum Sports Grid Active")}>Quantum Sports Grid <small>Telemetry integration pending</small></button>
-        </aside>
-        <section className="spatial-hud__center">
-          <p>CORE MODE: <strong>{activeMode}</strong></p>
-          <button aria-pressed={resonanceActive} onClick={() => setResonanceActive((value) => !value)}>Toggle Entity Pulse</button>
-          <small>{peersRef.current.size} connected peer(s)</small>
-        </section>
-        <aside className="spatial-hud__panel spatial-hud__media" aria-label="Media archive">
-          <h2>MEDIA // ARCHIVES</h2>
-          <PortalVideoPanel />
+          <section className="spatial-hud__controls" aria-label="Simulation controls">
+            <p>CORE MODE: <strong>{activeMode}</strong></p>
+            <button aria-pressed={resonanceActive} onClick={() => setResonanceActive((value) => !value)}>Toggle Entity Pulse</button>
+            <small>{peersRef.current.size} connected peer(s)</small>
+          </section>
         </aside>
       </div>
     </main>
